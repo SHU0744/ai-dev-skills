@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.1 (2026-12-02)
 
 Improvements from using the skills on a real project:
 
