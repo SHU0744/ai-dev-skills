@@ -35,6 +35,33 @@ write-spec → (AI implements) → mutation-probe → cheat-check → cross-revi
 pin the oracle   code + tests    test sensitivity   find cheats   other-model review   evidence report
 ```
 
+## Recommended usage
+
+Use them on their own or chained together. A good start: use the two cheap ones in everyday work, and add the rest only for changes that matter.
+
+### Everyday work: one skill at a time
+
+| Situation | Skill | Ask, for example |
+| --- | --- | --- |
+| Before committing or merging an AI-written change | `cheat-check` | "Run cheat-check on this change" |
+| When the AI says "done" or "tests pass" | `evidence-report` | "Report again in the evidence-report format" |
+| When an important change needs a second pair of eyes | `cross-review` | "Cross-review this with Codex" |
+
+### Changes that matter: chain all five
+
+For changes where a mistake is costly (auth, payments, permissions, rate limits, state transitions), follow the flow above:
+
+1. `write-spec`: a human approves and pins what "correct" means, and settles open questions.
+2. The AI implements the change and writes tests.
+3. `mutation-probe`: check that the tests actually catch bugs; add tests for survivors.
+4. `cheat-check`: check that no tests or spec were weakened.
+5. `cross-review`: have a different model review against the spec; hand anything the spec does not cover to a human.
+6. `evidence-report`: report what was and was not verified (ready to paste into a PR description).
+
+### How to invoke
+
+Once installed, asking as above is enough; the agent picks the matching skill. You can also call one by name (in Claude Code, `/cheat-check` and so on).
+
 ## Install
 
 ### With the CLI (recommended)
