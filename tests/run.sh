@@ -20,6 +20,7 @@ check() {  # $1 = name, rest = command
 check cheat-check-basic          bash "$here/cheat-check-basic.sh" "$CK"
 check cheat-check-empty-binary   bash "$here/cheat-check-empty-binary.sh" "$CK"
 check cheat-check-path-filter    bash "$here/cheat-check-path-filter.sh" "$CK"
+check cheat-check-strict-mode   bash "$here/cheat-check-strict-mode.sh" "$CK"
 check skills-review-gaps         bash "$here/skills-review-gaps.sh" "$CK" "$EV" "$WS"
 check skills-scope-and-prose     bash "$here/skills-scope-and-prose.sh" "$CK" "$EV" "$WS"
 check probe-and-review-basic     bash "$here/probe-and-review-basic.sh" "$MP" "$CR"

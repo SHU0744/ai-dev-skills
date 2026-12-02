@@ -40,7 +40,7 @@ RANGE="main...HEAD"
 # $2 にリポジトリ直下からのパスを渡すと、そのパスだけを見る（既定はリポジトリ全体）。
 # どのディレクトリから実行しても、結果と出力のパスは同じになる
 scan_added() {
-  local scope="${2#:/}"
+  local scope="${2:-}"; scope="${scope#:/}"
   {
     git diff -U0 $RANGE -- ":/$scope" | awk '
       /^\+\+\+ b\// { f = substr($0, 7); next }
@@ -58,7 +58,7 @@ scan_added() {
 
 # 削除行を「ファイル:元の行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す。$2 は scan_added と同じ
 scan_removed() {
-  local scope="${2#:/}"
+  local scope="${2:-}"; scope="${scope#:/}"
   git diff -U0 $RANGE -- ":/$scope" | awk '
     /^--- a\//    { f = substr($0, 7); next }
     /^@@ /        { match($0, /-[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
