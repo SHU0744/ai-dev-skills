@@ -28,6 +28,22 @@ write-spec  →  （AI が実装）  →  cheat-check  →  evidence-report
 
 ## 入れ方
 
+### コマンドで入れる（おすすめ）
+
+[`skills`](https://github.com/vercel-labs/skills) CLI で、3つまとめて入れられます。
+
+```bash
+npx skills add SHU0744/ai-dev-skills
+```
+
+- 既定では、いまのプロジェクトの `.agents/skills/` に入ります。Claude Code にはリンクが作られます。
+- 全プロジェクト共通で使うなら `-g` を付けます。
+- 対象のエージェントを絞るなら `-a claude-code` のように指定します。
+- 確認は、`npx skills add` で Claude Code 向けのインストールが完了するところまでです。Codex、Cursor などは、同じ共通の場所に置かれますが、実際に読み込まれるかは未確認です。
+- CLI のオプションは、バージョンで変わることがあります。詳しくは [`skills` の README](https://github.com/vercel-labs/skills) を見てください。
+
+### 手動で入れる
+
 `skills/` の下にある各ディレクトリ（`write-spec`、`cheat-check`、`evidence-report`）を、使うエージェントがスキルを読み込む場所へコピーします。
 
 | エージェント | 置き場所 |
@@ -41,7 +57,10 @@ write-spec  →  （AI が実装）  →  cheat-check  →  evidence-report
 cp -R skills/write-spec skills/cheat-check skills/evidence-report ~/.claude/skills/
 ```
 
-ツールによって、スキルの置き場所や読み込み方は異なります。このリポジトリでは、どのエージェントでも、実際にスキルを読み込ませての動作確認はしていません。確認したのは、`cheat-check` のコマンドが、使い捨てのリポジトリで期待どおりに出力することだけです。
+### 使う前に
+
+- スキルは、エージェントの権限で動く指示です。入れる前に、`SKILL.md` の中身を読んで確かめてください。
+- どのエージェントでも、スキルを実際に読み込ませての動作確認はしていません。確認したのは、`cheat-check` のコマンドが、使い捨てのリポジトリで期待どおりに出力することと、上の `npx skills add` でインストールできることだけです。
 
 ## 設計の考え方
 
