@@ -79,7 +79,7 @@ cp -R skills/* ~/.claude/skills/
 ### 使う前に
 
 - スキルは、エージェントの権限で動く指示です。入れる前に、`SKILL.md` の中身を読んで確かめてください。
-- 動作の確認は限られています。確認したのは、各スキルのコマンドが使い捨てのリポジトリで期待どおりに動くことと、上の `npx skills add` でインストールできることです。`write-spec`、`cheat-check`、`evidence-report` は2回ずつ、`mutation-probe` と `cross-review` は1回ずつ、別のエージェント（Claude Sonnet）に小さな題材で試させています。`cross-review` の試験では、レビュアーに Codex CLI を使いました。
+- 動作の確認は限られています。確認したのは、各スキルのコマンドが使い捨てのリポジトリで期待どおりに動くことと、上の `npx skills add` でインストールできることです。別のエージェント（Claude Sonnet）に、小さな題材で試させています。日本語版では、`write-spec`、`cheat-check`、`evidence-report` を2回ずつ、`mutation-probe` と `cross-review` を1回ずつ試しました。英語版では、5本を1回ずつ試しました。`cross-review` の試験では、レビュアーに Codex CLI を使いました。
 
 ## 設計の考え方
 

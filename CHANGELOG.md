@@ -1,0 +1,15 @@
+# Changelog
+
+## v0.1.0 (2026-12-02)
+
+First release. Five agent skills in the `SKILL.md` format:
+
+- `write-spec`: pin the oracle — end state, safety, liveness, invariants, environment assumptions, and unverified scope — in `SPEC.md` with human approval
+- `mutation-probe`: plant small bugs (mutants) in core logic and record which ones the tests miss; restores files exactly, uncommitted changes included
+- `cheat-check`: find test and spec tampering in a diff — skipped tests, disabled type or lint checks, removed assertions, spec edits, CI and config bypasses, `sorry`/`axiom`
+- `cross-review`: package the spec and diff for a different model, triage its findings, and stop after at most three rounds
+- `evidence-report`: report completion with the commands run, their output and exit codes, and what was not verified
+
+Each skill has an English `SKILL.md` (what agents load) and a Japanese `SKILL.ja.md`. The commands are identical in both, and the names skills share (spec headings, result labels) are bilingual.
+
+Tests check the skills' commands in throwaway git repositories and run on Ubuntu and macOS in GitHub Actions.

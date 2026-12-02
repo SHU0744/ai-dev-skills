@@ -75,7 +75,7 @@ cp -R skills/* ~/.claude/skills/
 ### Before you use them
 
 - Skills are instructions that run with your agent's permissions. Read each `SKILL.md` before installing.
-- Verification is limited. What has been checked: the commands in each skill behave as expected in throwaway git repositories, and `npx skills add` installs them. A separate agent (Claude Sonnet) has tried `write-spec`, `cheat-check`, and `evidence-report` twice each, and `mutation-probe` and `cross-review` once each, on small examples. The `cross-review` trial used Codex CLI as the reviewer.
+- Verification is limited. What has been checked: the commands in each skill behave as expected in throwaway git repositories, and `npx skills add` installs them. A separate agent (Claude Sonnet) has tried them on small examples: on the Japanese version, `write-spec`, `cheat-check`, and `evidence-report` twice each and `mutation-probe` and `cross-review` once each; on the English version, all five once each. The `cross-review` trial used Codex CLI as the reviewer.
 
 ## Design principles
 
