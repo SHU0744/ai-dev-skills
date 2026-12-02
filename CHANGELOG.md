@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.3 (2026-12-02)
+
+- READMEs and skill texts: abstract words ("cheat", "bypass", "oracle", "lenient", "overstate"; ズル, 迂回, オラクル, 甘い, 言い過ぎ) are replaced with the concrete changes and claims they stood for — skipped tests, deleted assertions, spec edits, ignored CI failures, unproved `axiom`s, claims beyond what was tried, zero tests reported as passing. The skill name `cheat-check`, the commands, and the shared names (spec headings, result labels) are unchanged.
+
 ## v0.1.2 (2026-12-02)
 
 - `write-spec`: start from the assigned ticket or issue. Read it first (description, acceptance criteria, comments, linked documents, related code), ask only for what it leaves open, and address the questions to whoever owns the requirements. The spec records its source as `Source (出典): <ticket ID or link>`. When the spec and the ticket disagree, the ticket owner decides.
