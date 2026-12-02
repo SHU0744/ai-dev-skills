@@ -51,7 +51,7 @@ Use them on their own or chained together. A good start: use the two cheap ones 
 
 For changes where a mistake is costly (auth, payments, permissions, rate limits, state transitions), follow the flow above:
 
-1. `write-spec`: a human approves and pins what "correct" means, and settles open questions.
+1. `write-spec`: a human approves and pins what "correct" means. If there is a ticket (requirements, a spec), have the agent read it first; whatever the ticket leaves open (boundaries, errors, …) comes back as questions for whoever owns the requirements.
 2. The AI implements the change and writes tests.
 3. `mutation-probe`: check that the tests actually catch bugs; add tests for survivors.
 4. `cheat-check`: check that no tests or spec were weakened.

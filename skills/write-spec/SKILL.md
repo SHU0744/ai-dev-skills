@@ -1,6 +1,6 @@
 ---
 name: write-spec
-description: Use when writing a spec, acceptance criteria, or invariants before an AI implements a feature — fix the end state, safety and liveness properties, invariants, and unverified scope in SPEC.md with human approval. 実装の前に、正解の基準（オラクル）と守るべきルールを SPEC.md に固定したいときに使う。
+description: Use when writing a spec, acceptance criteria, or invariants before an AI implements a feature, or when starting work on an assigned ticket or issue — read the ticket, fix the end state, safety and liveness properties, invariants, and unverified scope in SPEC.md with human approval. 実装の前に、正解の基準（オラクル）と守るべきルールを SPEC.md に固定したいとき、割り当てられたチケットの実装を始めるときに使う。
 ---
 
 # write-spec: pin the oracle in SPEC.md
@@ -10,6 +10,7 @@ This skill makes a human check and pin those criteria (the oracle) before implem
 
 ## When to use
 - Before handing a new feature or change to an AI
+- When a ticket or issue (requirements, a spec, a user story) has been assigned and you are about to implement it
 - Before changing existing behavior, when what must be preserved is not written down
 
 ## Steps
@@ -19,14 +20,16 @@ This skill makes a human check and pin those criteria (the oracle) before implem
    - `SPEC.md` exists for the same feature: write `SPEC.proposed.md` next to it and show the difference with `diff -u SPEC.md SPEC.proposed.md`.
    - `SPEC.md` exists for a different feature: do not append; write `specs/<feature-name>.md`. Add "is this split OK?" to the questions for the human.
    - `specs/<feature-name>.md` already exists: write `specs/<feature-name>.proposed.md` and show the difference.
-2. **Ask for the purpose.** What is it for, who uses it, what counts as success — in the requester's own words. Do not fill this in by guessing. If you cannot ask the human right now, skip step 2, go to step 3, and write your questions into the draft.
+2. **Read the source, then ask for what is missing.** If there is a ticket or issue (Jira, Linear, GitHub Issues, a pasted document, …), read all of it first — description, acceptance criteria, comments, linked documents — together with the code it touches. Take the purpose, the users, and what counts as success from the ticket; ask only for what it does not say. Without a ticket, ask the requester in their own words. Do not fill gaps by guessing: anything the ticket leaves open (boundaries, errors, empty input, concurrent use, permissions) goes into the questions. Address the questions to whoever owns the requirements (the ticket author, the product owner) — not only the developer. If you cannot ask the human right now, skip the asking, go to step 3, and write your questions into the draft.
 3. **Write the draft.** Follow "SPEC.md structure" below. Prefix every line the AI filled in with `【提案 / PROPOSAL】`. **Do not change the headings** — later skills look sections up by these names. If you cannot ask the human right now, put the questions at the top under `## Questions for the human (人間への質問)` and mark guessed lines with `【提案 / PROPOSAL】`. Once approved, delete that section and the markers. Do not commit the draft before it is approved.
 4. **The human verifies.** Do the "Verification" below; pin only what the human approved. Concrete examples may go into the draft before approval, marked `【提案 / PROPOSAL】`. Once approved, keep them under `## Invariants (不変条件)` as "Examples".
-5. **Pin it.** Pinning means recording the approval. After removing the questions section and the markers, write `Approved (承認): <who>, <date>` at the top of the file and commit that state. If you wrote a `.proposed.md`, apply the approved content to the original file and delete the `.proposed.md`. Once pinned, the implementation side does not edit it. To change it, propose the change to the human with the reason.
+5. **Pin it.** Pinning means recording the approval. After removing the questions section and the markers, write `Approved (承認): <who>, <date>` at the top of the file and commit that state. Approval comes from whoever owns the requirements, or from the developer after confirming the open points with them. If the spec contradicts the ticket, the ticket owner decides; record the decision in the ticket too. If you wrote a `.proposed.md`, apply the approved content to the original file and delete the `.proposed.md`. Once pinned, the implementation side does not edit it. To change it, propose the change to the human with the reason.
 
 ## SPEC.md structure
 
 The headings are bilingual on purpose: the same names work whether the rest of the spec is in English or Japanese. Keep them exactly as written.
+
+Put the source at the top of the file, below the title: `Source (出典): <ticket ID or link>` (write `Source (出典): verbal request from <who>, <date>` when there is no ticket).
 
 ```markdown
 ## Final state (最終状態)

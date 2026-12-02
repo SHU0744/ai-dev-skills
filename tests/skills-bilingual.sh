@@ -13,7 +13,7 @@ for dir in "$D"/*/; do
   grep -q 'SKILL.md' "$ja" || { echo "FAIL[$s]: SKILL.ja.md lacks the pointer to SKILL.md"; fail=1; }
 done
 need() { grep -qF -- "$2" "$D/$1/SKILL.md" || { echo "FAIL[$1 en]: missing: $2"; fail=1; }; }
-for h in 'Final state (最終状態)' 'Safety (安全性)' 'Liveness (活性)' 'Invariants (不変条件)' 'Environment assumptions (環境仮定)' 'Unverified scope (未検証の範囲)' 'Questions for the human (人間への質問)' 'SPEC.proposed.md' 'specs/<feature-name>.proposed.md' 'skip step 2' 'Approved (承認):' '【提案 / PROPOSAL】'; do need write-spec "$h"; done
+for h in 'Final state (最終状態)' 'Safety (安全性)' 'Liveness (活性)' 'Invariants (不変条件)' 'Environment assumptions (環境仮定)' 'Unverified scope (未検証の範囲)' 'Questions for the human (人間への質問)' 'SPEC.proposed.md' 'specs/<feature-name>.proposed.md' 'skip the asking, go to step 3' 'Approved (承認):' '【提案 / PROPOSAL】'; do need write-spec "$h"; done
 for h in 'detected (検出あり)' 'none found (検出なし)' 'nothing to check (検査対象なし)' 'same shell' 'from the repository root' 'printed several times' 'master...HEAD'; do need cheat-check "$h"; done
 for h in 'not run (未実行)' 'pipefail' 'test-reporter=spec' 'without permission' 'files you created' 'separately'; do need evidence-report "$h"; done
 for h in 'killed (検出)' 'survived (見逃し)' "sed -i ''" 'Count by the first result' 'verify_restored' 'equivalent'; do need mutation-probe "$h"; done
@@ -32,4 +32,9 @@ need write-spec 'Do not commit the draft'; needja write-spec '下書きはコミ
 need mutation-probe 'CHECK_CMD'; needja mutation-probe 'CHECK_CMD'
 need mutation-probe 'excluded (除外)'; needja mutation-probe 'excluded (除外)'
 need cross-review 'pre-existing (既存)'; needja cross-review 'pre-existing (既存)'
+# Tickets as the source of the spec
+need write-spec 'Source (出典):'; needja write-spec 'Source (出典):'
+need write-spec 'ticket'; needja write-spec 'チケット'
+need write-spec 'whoever owns the requirements'; needja write-spec '要件を決める人'
+need write-spec 'contradicts the ticket'; needja write-spec '食い違'
 [ $fail = 0 ] && echo PASS; exit $fail

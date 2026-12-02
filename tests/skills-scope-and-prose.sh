@@ -23,5 +23,5 @@ grep -q 'test-reporter=spec' "$EV" || { echo "FAIL[ev-howto-count]"; fail=1; }
 grep -q '確認用に作ったファイル' "$EV" || { echo "FAIL[ev-tmpfiles]"; fail=1; }
 grep -q '絞り込みの設定を、許可なく' "$EV" || { echo "FAIL[ev-nofix]"; fail=1; }
 grep -q 'specs/<機能名>.proposed.md' "$WS" || { echo "FAIL[ws-priority]"; fail=1; }
-grep -q '手順 2 を飛ばして' "$WS" || { echo "FAIL[ws-noask]"; fail=1; }
+grep -q '質問を飛ばして手順 3 に進み' "$WS" || { echo "FAIL[ws-noask]"; fail=1; }
 [ $fail = 0 ] && echo PASS; exit $fail
