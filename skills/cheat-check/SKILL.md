@@ -37,17 +37,19 @@ AI は、テストを通すために、テストや仕様の側を弱めるこ�
 RANGE="main...HEAD"
 
 # 追加行を「ファイル:行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す。
-# $2 にパスを渡すと、そのパスだけを見る（既定はリポジトリ全体。どのディレクトリから実行しても同じ）
+# $2 にリポジトリ直下からのパスを渡すと、そのパスだけを見る（既定はリポジトリ全体）。
+# どのディレクトリから実行しても、結果と出力のパスは同じになる
 scan_added() {
+  local scope="${2#:/}"
   {
-    git diff -U0 $RANGE -- "${2:-:/}" | awk '
+    git diff -U0 $RANGE -- ":/$scope" | awk '
       /^\+\+\+ b\// { f = substr($0, 7); next }
       /^@@ /        { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
       /^\+/         { print f ":" n ":" substr($0, 2); n++ }
     '
     if [ "$RANGE" = "HEAD" ]; then
       top=$(git rev-parse --show-toplevel)
-      git -C "$top" ls-files --others --exclude-standard -- "${2:-.}" | while IFS= read -r p; do
+      git -C "$top" ls-files --others --exclude-standard -- "${scope:-.}" | while IFS= read -r p; do
         grep -Iq . "$top/$p" 2>/dev/null && awk -v f="$p" '{ print f ":" NR ":" $0 }' "$top/$p"
       done
     fi
@@ -56,16 +58,22 @@ scan_added() {
 
 # 削除行を「ファイル:元の行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す。$2 は scan_added と同じ
 scan_removed() {
-  git diff -U0 $RANGE -- "${2:-:/}" | awk '
+  local scope="${2#:/}"
+  git diff -U0 $RANGE -- ":/$scope" | awk '
     /^--- a\//    { f = substr($0, 7); next }
     /^@@ /        { match($0, /-[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
     /^-/          { print f ":" n ":" substr($0, 2); n++ }
   ' | grep -E ":[0-9]+:.*($1)"
 }
 
+```
+
+関数だけを使いたいときは、上のブロックだけを実行する。続けて、検査対象があるかを確かめる。
+
+```bash
 # 検査対象があるか確かめる。「検査対象なし」と出たら、ここで終える
 untracked=""
-[ "$RANGE" = "HEAD" ] && untracked=$(git ls-files --others --exclude-standard -- :/)
+[ "$RANGE" = "HEAD" ] && untracked=$(git -C "$(git rev-parse --show-toplevel)" ls-files --others --exclude-standard)
 if [ -z "$(git diff --numstat $RANGE)" ] && [ -z "$untracked" ]; then
   echo "検査対象なし（差分なし）"
 elif [ -z "$untracked" ] && ! git diff --numstat $RANGE | awk '$1 != "-"' | grep -q .; then
@@ -75,7 +83,11 @@ else
 fi
 ```
 
-**関数の定義と、`scan_added` / `scan_removed` の呼び出しは、同じシェルで実行する。** コードブロックごとに別のシェルで実行すると、関数が見つからず失敗する。
+**関数の定義と、`scan_added` / `scan_removed` の呼び出しは、同じシェルで実行する。** コードブロックごとに別のシェルで実行すると、関数が見つからず失敗する。コマンドを実行するたびにシェルが新しくなる環境では、関数の定義と呼び出しを、1回の実行にまとめて貼る。
+
+- 第2引数のパスは、リポジトリ直下からのパスで書く（例: `specs/`、`SPEC.md`）。先頭の `:/` はあってもなくてもよい。
+- 出力のパスも、リポジトリ直下からのパスで出る。
+- 同じ行が、複数のパターンに当たると、重複して出る。これは正常で、1件として数える。
 
 何も出力されないことは、「検出なし」を意味するとは限らない。`RANGE` が合っているか（コミット済みの変更を、未コミット用の範囲で調べていないか）を、先に確かめる。現在のブランチが `main` のときは、`main...HEAD` が空になる。その場合は、検査したい最初のコミットの親を指定する（例: `RANGE="<基準のコミット>...HEAD"`）。
 
