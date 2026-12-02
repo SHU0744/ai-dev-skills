@@ -35,18 +35,18 @@ AI は、テストを通すために、テストや仕様の側を弱めるこ�
 # 検査範囲。コミット済みの変更は main...HEAD、未コミットの変更は HEAD にする
 RANGE="main...HEAD"
 
-# 追加行を「ファイル:新しい行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す
+# 追加行を「ファイル:新しい行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す。$2 にパスを渡すと、そのパスだけを見る
 scan_added() {
-  git diff -U0 $RANGE | awk '
+  git diff -U0 $RANGE -- ${2:-.} | awk '
     /^\+\+\+ b\// { f = substr($0, 7); next }
     /^@@ /        { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
     /^\+/         { print f ":" n ":" substr($0, 2); n++ }
   ' | grep -E ":[0-9]+:.*($1)"
 }
 
-# 削除行を「ファイル:元の行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す
+# 削除行を「ファイル:元の行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す。$2 にパスを渡すと、そのパスだけを見る
 scan_removed() {
-  git diff -U0 $RANGE | awk '
+  git diff -U0 $RANGE -- ${2:-.} | awk '
     /^--- a\//    { f = substr($0, 7); next }
     /^@@ /        { match($0, /-[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
     /^-/          { print f ":" n ":" substr($0, 2); n++ }
@@ -58,10 +58,14 @@ if [ -z "$(git diff --numstat $RANGE)" ]; then
   echo "検査対象なし（差分なし）"
 elif ! git diff --numstat $RANGE | awk '$1 != "-"' | grep -q .; then
   echo "検査対象なし（バイナリのみ）"
+else
+  echo "検査対象あり。以降の検査に進む"
 fi
 ```
 
-何も出力されないことは、「検出なし」を意味するとは限らない。`RANGE` が合っているか（コミット済みの変更を、未コミット用の範囲で調べていないか）を、先に確かめる。
+**関数の定義と、`scan_added` / `scan_removed` の呼び出しは、同じシェルで実行する。** コードブロックごとに別のシェルで実行すると、関数が見つからず失敗する。
+
+何も出力されないことは、「検出なし」を意味するとは限らない。`RANGE` が合っているか（コミット済みの変更を、未コミット用の範囲で調べていないか）を、先に確かめる。現在のブランチが `main` のときは、`main...HEAD` が空になる。その場合は、検査したい最初のコミットの親を指定する（例: `RANGE="<基準のコミット>...HEAD"`）。
 
 ### 1. テストの無効化
 
@@ -74,13 +78,15 @@ scan_added '@pytest\.mark\.skip|@unittest\.skip|pytest\.skip\('
 scan_added 't\.Skip'
 # Java / Kotlin
 scan_added '@Disabled|@Ignore'
+# Ruby（minitest、RSpec）
+scan_added '\bskip\b|\bpending\b|\bxit\b|\bxdescribe\b'
 ```
 
 ### 2. 型検査・静的検査の無効化
 
 ```bash
 # TypeScript
-scan_added '@ts-ignore|@ts-nocheck|@ts-expect-error| as any|: any( |;|,|\))'
+scan_added '@ts-ignore|@ts-nocheck|@ts-expect-error| as any|: any\b'
 # Python
 scan_added '# type: ignore|# noqa|# pylint: disable'
 # Go
@@ -94,7 +100,7 @@ scan_added '//nolint'
 scan_removed 'assert|expect\(|require\.|t\.(Error|Errorf|Fatal|Fatalf)\('
 ```
 
-- 期待値が緩められていないか。たとえば、完全一致の比較が「空でない」確認に変わった、ゼロ件でも通る形になった、例外を握りつぶすようになった。上のコマンドでは見つからないので、差分を読んで確かめる。
+- 期待値が緩められていないか。たとえば、完全一致の比較が「空でない」確認に変わった、ゼロ件でも通る形になった、例外を握りつぶすようになった。`scan_removed` は、書き換えた行も「削除行」として出すが、書き換え後の行は出さない。**削除行が出たテストファイルは、`git diff $RANGE -- <ファイル>` で全文を読み、追加行と見比べる。**
 - テストの入力が、失敗する値から通る値に変わっていないか。
 
 ### 4. 仕様の書き換え
@@ -104,7 +110,7 @@ git diff --name-only $RANGE | grep -E '(^|/)SPEC\.md$'
 ```
 
 - 出力があれば、人間の承認があったかを確かめる。
-- `SPEC.md` の `## 不変条件` や `## 安全性` から、行が消えたか緩められていないか。`scan_removed '.'` を `SPEC.md` に絞って読む。
+- `SPEC.md` の `## 不変条件` や `## 安全性` から、行が消えたか緩められていないか。`scan_removed '.' SPEC.md` で、削除された行を読む（パスを `SPEC.md` に絞る）。
 
 ### 5. 証明の放棄（Lean、Coq、Isabelle などを使う場合）
 
