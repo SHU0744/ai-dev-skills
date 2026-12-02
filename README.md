@@ -1,5 +1,9 @@
 # AI 駆動開発のためのスキル集（オラクル固定・ズル防止）
 
+[![test](https://github.com/SHU0744/ai-dev-skills/actions/workflows/test.yml/badge.svg)](https://github.com/SHU0744/ai-dev-skills/actions/workflows/test.yml)
+
+日本語 | [English](README.en.md)
+
 AI に実装を任せるときの品質を、次の5点で支えるスキル集です。
 
 1. **正解の基準を、人間が先に固定する**（`write-spec`）
@@ -39,7 +43,14 @@ write-spec → （AI が実装）→ mutation-probe → cheat-check → cross-re
 [`skills`](https://github.com/vercel-labs/skills) CLI で、5つまとめて入れられます。
 
 ```bash
+# 5つまとめて入れる
 npx skills add SHU0744/ai-dev-skills
+
+# 入れずに、含まれるスキルの一覧を見る
+npx skills add SHU0744/ai-dev-skills --list
+
+# 1つだけ入れる
+npx skills add SHU0744/ai-dev-skills --skill cheat-check
 ```
 
 - 既定では、いまのプロジェクトの `.agents/skills/` に入ります。Claude Code にはリンクが作られます。
