@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.2 (2026-12-02)
+
+- `write-spec`: start from the assigned ticket or issue. Read it first (description, acceptance criteria, comments, linked documents, related code), ask only for what it leaves open, and address the questions to whoever owns the requirements. The spec records its source as `Source (出典): <ticket ID or link>`. When the spec and the ticket disagree, the ticket owner decides.
+- READMEs: a "Recommended usage" section (everyday single-skill use, and chaining all five for changes that matter).
+
 ## v0.1.1 (2026-12-02)
 
 Improvements from using the skills on a real project:
