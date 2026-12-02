@@ -1,13 +1,13 @@
 ---
 name: cheat-check
-description: Use when reviewing AI-written changes for test or spec tampering — skipped tests, disabled type checks, weakened or deleted assertions, spec edits, CI or config bypasses, sorry/axiom in proofs. AI が書いた変更に、テストや仕様を迂回するズルが混じっていないか検査したいときに使う。
+description: Use when reviewing AI-written changes for test or spec tampering — skipped tests, disabled type checks, weakened or deleted assertions, spec edits, CI or config changes that ignore failures or skip tests, sorry/axiom in proofs. AI が書いた変更に、テストの無効化、アサーションの削除、仕様の書き換え、CI の失敗の無視などが混じっていないか調べたいときに使う。
 ---
 
-# cheat-check: find AI cheating in the diff
+# cheat-check: find changes that weaken tests or the spec
 
 To get tests to pass, an AI sometimes weakens the tests or the spec instead of fixing the code.
 In formal proofs, for example, an AI may simply declare a proposition it cannot prove as an axiom.
-This skill looks for traces of such bypasses in the diff, mechanically.
+This skill greps the diff for disabled tests, deleted assertions, spec edits, ignored CI failures, `axiom`/`sorry`, and similar changes.
 
 ## When to use
 - Before committing or merging a change an AI implemented
@@ -16,7 +16,7 @@ This skill looks for traces of such bypasses in the diff, mechanically.
 ## Principles
 
 - **Deterministic detection first.** Whatever `git diff` and `grep` can find is not left to an AI's eyes. Reading is only for changes `grep` cannot catch.
-- **Look at both added and removed lines.** Cheats come in as additions and also as deletions (of assertions, for example).
+- **Look at both added and removed lines.** Weakening changes come in as additions (a `.skip`, for example) and also as deletions (of assertions, for example).
 - **A hit is a starting point, not a verdict.** A matching line can be legitimate. A human judges the reason.
 
 ## Steps
@@ -149,7 +149,7 @@ scan_added '\bsorry\b|\baxiom\b|\bAdmitted\b|\boops\b'
 - In Lean, list the axioms a theorem depends on with `#print axioms <theorem>` and look for unexpected ones.
 - Also be suspicious of new premises added to get a proof through (with contradictory premises, anything is provable).
 
-### 6. Bypasses through configuration
+### 6. Weakening tests or CI through configuration
 
 Excluding tests, lowering coverage thresholds, and ignoring CI failures all make tests pass without touching test code.
 
@@ -164,7 +164,7 @@ scan_added 'continue-on-error: *true|\|\| *true|--passWithNoTests|testPathIgnore
 
 ### 7. Languages and tools not listed
 
-For a language not shown above, find how the same kinds of bypass (disabling tests, disabling type or lint checks, removing assertions, swallowing errors) are written in that language, and `grep` for them the same way. Do not conclude "none found" from the listed patterns alone.
+For a language not shown above, find how the same kinds of change (disabling tests, disabling type or lint checks, removing assertions, swallowing errors) are written in that language, and `grep` for them the same way. Do not conclude "none found" from the listed patterns alone.
 
 ## Checking the patterns work
 
@@ -174,11 +174,11 @@ Check once that the patterns fire. On a scratch branch, add a `.skip` and make s
 
 Report one of the following, with the list of matching lines.
 
-- `detected (検出あり)`: the kind of cheat, file and line, a diff excerpt, and what needs a human decision.
+- `detected (検出あり)`: the kind of change (e.g. deleted assertion), file and line, a diff excerpt, and what needs a human decision.
 - `none found (検出なし)`: the range and the kinds you checked. Do not write "no problems" — it only means nothing was found in what you checked.
 - `nothing to check (検査対象なし)`: the diff was empty or binary-only.
 
 ## Notes
-- `grep` only shows the bypasses it finds. Finding none does not prove there are none.
+- `grep` only shows lines that match its patterns. No output does not prove that nothing was weakened.
 - Tests are sometimes disabled for a legitimate reason (a temporary, environment-specific exclusion). Check that a reason is written.
 - Include the result of this skill in the `evidence-report` report.

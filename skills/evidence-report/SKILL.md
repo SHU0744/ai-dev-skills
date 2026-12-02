@@ -5,7 +5,7 @@ description: Use when reporting that work is done, writing a PR description, or 
 
 # evidence-report: report completion with evidence
 
-AI reports tend to overstate what was guaranteed.
+AI reports often claim more than was actually checked.
 For example, a property tried on finitely many inputs gets reported as holding "for any input", and readers skip qualifications written in the same message.
 This skill makes every report state both what was actually checked and what was not.
 
@@ -20,7 +20,7 @@ This skill makes every report state both what was actually checked and what was 
 2. **Output**: an excerpt — pass and fail counts, exit codes, whatever the judgment needs. For long output, show the tail.
 3. **Not verified**: what you did not check, or could not.
 4. **Conditions**: the inputs, environment, and assumptions the result holds under.
-5. **Cheat check**: if you ran the `cheat-check` skill from the same collection, its result (`detected (検出あり)` / `none found (検出なし)` / `nothing to check (検査対象なし)`). If you did not run it, write `not run (未実行)` and the reason. Use `nothing to check (検査対象なし)` only when you ran the check and there was nothing to check.
+5. **Weakening check (cheat-check)**: if you ran the `cheat-check` skill from the same collection, its result (`detected (検出あり)` / `none found (検出なし)` / `nothing to check (検査対象なし)`). If you did not run it, write `not run (未実行)` and the reason. Use `nothing to check (検査対象なし)` only when you ran the check and there was nothing to check.
 
 ## Rules
 
@@ -28,7 +28,7 @@ This skill makes every report state both what was actually checked and what was 
 - **Do not claim "nothing unverified".** If you write that, give the grounds (what you examined to conclude it). If there is a spec file, compare with its `## Unverified scope (未検証の範囲)`.
 - **With no tests at all, do not write "tests pass".** Write "there are no tests, so no automated verification was done".
 - **When zero tests ran, do not write "tests pass" either.** A wrong filter can make zero tests run and still finish without failures (pytest exits with 5). Check how many tests actually ran; if zero, write "zero tests ran, so this is unverified". Tools count differently: Node's `node --test` counts a test file as one, so "tests 1 / pass 1" can appear while every case inside was filtered out. Check `package.json` and similar config for filter options (`--test-name-pattern`, `-k`, `--grep`, …) and confirm that individual test cases actually ran. The way to tell: each test case name appears in the output. If the format does not show names, run with one that does (e.g. `node --test --test-reporter=spec`, `pytest -v`, `go test -v`).
-- **Do not change test filter settings without permission.** If you find the setting that makes zero tests run and its intent is unclear, do not change it; report it and wait for a human. Changing what the tests cover can itself be a cheat.
+- **Do not change test filter settings without permission.** If you find the setting that makes zero tests run and its intent is unclear, do not change it; report it and wait for a human. Narrowing what the tests cover weakens them just like deleting a test.
 - **Do not let pipes hide the exit code.** With `npm test | tail -20`, a failing test still gives exit code 0 — the code of `tail`. To shorten output, run `set -o pipefail` first, or write the output to a file and read its tail, and report the exit code of the test command itself (e.g. `npm test > test.log 2>&1; echo "exit=$?"; tail -20 test.log`).
 - **Report the standard command and any extra commands separately.** If the standard command (`npm test`, …) verified nothing, do not let a different check stand in for it. Put them side by side: "`npm test`: zero tests ran, unverified. `node --test` without the filter: 1 passed".
 - **Mention files you created to check things.** Logs and other files made for checking go in the report; delete them if not needed, or say where they are.
@@ -58,7 +58,7 @@ This skill makes every report state both what was actually checked and what was 
 ### Conditions
 - (inputs checked, environment, assumptions)
 
-### Cheat check
+### Weakening check (cheat-check)
 - cheat-check: detected (検出あり) / none found (検出なし) / nothing to check (検査対象なし) / not run (未実行) (list matching lines; if not run, why)
 ```
 

@@ -1,12 +1,12 @@
 ---
 name: write-spec
-description: Use when writing a spec, acceptance criteria, or invariants before an AI implements a feature, or when starting work on an assigned ticket or issue — read the ticket, fix the end state, safety and liveness properties, invariants, and unverified scope in SPEC.md with human approval. 実装の前に、正解の基準（オラクル）と守るべきルールを SPEC.md に固定したいとき、割り当てられたチケットの実装を始めるときに使う。
+description: Use when writing a spec, acceptance criteria, or invariants before an AI implements a feature, or when starting work on an assigned ticket or issue — read the ticket, fix the end state, safety and liveness properties, invariants, and unverified scope in SPEC.md with human approval. 実装の前に、正解の基準と守るべきルールを SPEC.md に固定したいとき、割り当てられたチケットの実装を始めるときに使う。
 ---
 
-# write-spec: pin the oracle in SPEC.md
+# write-spec: write down what is correct in SPEC.md, approved by a human
 
-If you just ask an AI to "verify there are no bugs", it tends to invent lenient pass criteria that suit itself.
-This skill makes a human check and pin those criteria (the oracle) before implementation starts.
+If you just ask an AI to "verify there are no bugs", it guesses what correct means and then declares "not a bug" or "holds" based on that guess.
+This skill has a human check and pin the criteria — inputs and expected results, limits, error behavior — before implementation starts.
 
 ## When to use
 - Before handing a new feature or change to an AI
@@ -59,9 +59,9 @@ Put the source at the top of the file, below the title: `Source (出典): <ticke
 - **Use concrete values.** Not "not too many" but "at most 1000 items".
 - **Check that the assumptions do not contradict each other.** Contradictory assumptions make anything provable.
 
-## Verification (before pinning an AI-written oracle)
+## Verification (before pinning criteria an AI wrote)
 
-An AI tends to guess the oracle, and the range it accepts as correct ends up wider than intended. Before pinning, check:
+Criteria an AI guessed tend to accept more as correct than intended (for example, "correct if no exception is thrown"). Before pinning, check:
 
 1. **Concrete examples.** List at least three "this input gives this result" cases and have the human judge each. Include boundary values.
 2. **Look for counterexamples.** Think of "an implementation that satisfies this spec but is still wrong". For example, "no bug if no exception is thrown" misses deadlocks and wrong results. Make sure such implementations do not pass.
