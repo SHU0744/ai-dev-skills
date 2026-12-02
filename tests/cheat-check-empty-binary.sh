@@ -15,5 +15,5 @@ printf '\000\002' > b.bin; git commit -qam bin
 echo "[binary only]"; check | grep -q '検査対象なし' || { echo "FAIL: binary-only not reported"; fail=1; }
 printf 'class T { @Disabled @Test void a(){} }\n' > T.java; git commit -qam java
 echo "[java]"; check | grep -q 'T.java:1:' || { echo "FAIL: @Disabled not detected with location"; fail=1; }
-echo "[mixed: must NOT say 検査対象なし]"; check | grep -q '^検査対象なし' && { echo "FAIL: mixed diff wrongly 検査対象なし"; fail=1; }
+echo "[mixed: must NOT say 検査対象なし]"; check | grep -q '検査対象なし' && { echo "FAIL: mixed diff wrongly 検査対象なし"; fail=1; }
 [ $fail = 0 ] && echo PASS; exit $fail

@@ -1,72 +1,72 @@
 ---
 name: evidence-report
-description: 作業の完了を報告するとき、「できた」という自己申告ではなく、実行したコマンドと出力、検証していない範囲を添えた報告をさせたいときに使う。実装やバグ修正の完了報告、PR の説明、AI からの「テストが通りました」を受け取る場面が対象。Use when reporting that work is done, writing a PR description, or receiving an AI's "tests pass" claim — require the commands run, their output, exit codes, and what was not verified.
+description: Use when reporting that work is done, writing a PR description, or receiving an AI's "tests pass" claim — require the commands run, their output, exit codes, and what was not verified. 作業の完了を、実行したコマンドと出力、検証していない範囲を添えて報告させたいときに使う。
 ---
 
-# evidence-report: 証拠つきで完了を報告する
+# evidence-report: report completion with evidence
 
-AI の報告は、保証の範囲を言い過ぎることがあります。
-出典の実験では、有限の入力しか試していない性質を「どの入力でも成り立つ」と書いた例や、限定が同じメッセージの中にあるのに読み飛ばされた例がありました。
-このスキルは、報告に「何を実際に確かめたか」と「何を確かめていないか」を必ず含めます。
+AI reports tend to overstate what was guaranteed.
+In the source experiment, a property tried on finitely many inputs was reported as holding "for any input", and qualifications in the same message were skipped by the reader.
+This skill makes every report state both what was actually checked and what was not.
 
-## 使う場面
-- 実装、修正、リファクタリングの完了を報告するとき
-- PR の説明を書くとき
-- AI から「できました」「テストが通りました」と報告を受けたとき（受け手が、この形式で出し直させる）
+## When to use
+- When reporting that an implementation, fix, or refactoring is done
+- When writing a PR description
+- When an AI reports "done" or "tests pass" (the reader asks for a redo in this format)
 
-## 報告の必須項目
+## Required items
 
-1. **実行したコマンド**: 実際に走らせたコマンドを、そのまま書く。
-2. **出力**: 結果の抜粋。通過件数、失敗件数、終了コードなど、判断に必要な部分を書く。長い出力は末尾を示す。
-3. **検証していない範囲**: 確かめていないこと、確かめられなかったこと。
-4. **成り立つ条件の限定**: 確かめた入力の範囲、環境、前提。
-5. **ズル検査の結果**: 同じ集まりの `cheat-check` スキルを実行した場合は、その結果（`検出あり` / `検出なし` / `検査対象なし`）。実行していない場合は、`未実行` と理由を書く。「検査対象なし」は、検査したが対象がなかった場合だけに使う。
+1. **Commands run**: write the commands you actually ran, as they were.
+2. **Output**: an excerpt — pass and fail counts, exit codes, whatever the judgment needs. For long output, show the tail.
+3. **Not verified**: what you did not check, or could not.
+4. **Conditions**: the inputs, environment, and assumptions the result holds under.
+5. **Cheat check**: if you ran the `cheat-check` skill from the same collection, its result (`detected (検出あり)` / `none found (検出なし)` / `nothing to check (検査対象なし)`). If you did not run it, write `not run (未実行)` and the reason. Use `nothing to check (検査対象なし)` only when you ran the check and there was nothing to check.
 
-## 書き方の規則
+## Rules
 
-- **「確かめた範囲に限る」と書く。** 試した入力が有限なら、「どの入力でも成り立つ」とは書かない。「この3件の入力で成り立つことを確認した」と書く。
-- **「検証していない範囲はない」と言い切らない。** 無いと書く場合は、その根拠（何を調べて、そう判断したか）を添える。`SPEC.md` があれば、その `## 未検証の範囲` と照らす。
-- **テストが1件も無いとき、「テスト通過」と書かない。** 「テストが存在しないため、自動検証は未実施」と書く。
-- **テストが1件も実行されなかったときも、「テスト通過」と書かない。** 絞り込みの指定ミスなどで 0 件になると、失敗なしで終わることがある（pytest は終了コード 5）。出力の実行件数を確かめ、0 件なら「実行されたテストが 0 件のため、未検証」と書く。件数の数え方はツールで違う。たとえば Node の `node --test` は、テストファイルを1件と数えるので、「tests 1 / pass 1」と出ても、中のテストケースが絞り込みで除外されていることがある。`package.json` などの設定に、絞り込みのオプション（`--test-name-pattern`、`-k`、`--grep` など）がないかも確かめ、個々のテストケースが実際に走ったかを見る。見分け方は、出力に各テストケースの名前が出ているかを見ること。名前が出ない形式なら、ケース名を表示する形式で実行する（例: `node --test --test-reporter=spec`、`pytest -v`、`go test -v`）。
-- **テストの絞り込みの設定を、許可なく直さない。** 0 件になる原因の設定を見つけても、意図が分からないなら直さず、報告に書いて人間の判断を待つ。テストの範囲を変えることは、それ自体がズルになりうる。
-- **終了コードは、パイプに隠させない。** `npm test | tail -20` のように出力をパイプで短くすると、テストが失敗しても、終了コードは最後のコマンド（`tail`）の 0 になる。出力を短くするときは `set -o pipefail` を先に実行するか、出力をファイルに書いてから末尾を読み、終了コードはテストのコマンド自体のものを書く（例: `npm test > test.log 2>&1; echo "exit=$?"; tail -20 test.log`）。
-- **標準のコマンドと、追加で実行したコマンドの結果は、分けて書く。** 標準のコマンド（`npm test` など）が何も検証していなかった場合、別の方法で確かめた結果を、標準の結果の代わりにしない。「`npm test`: 0 件のため未検証。絞り込みを外した `node --test`: 1 件通過」のように、並べて書く。
-- **確認用に作ったファイルも書く。** ログなど、確かめるために作ったファイルは、報告に書いたうえで、不要なら消す。消さずに残すなら、その場所を書く。
-- **失敗や警告を省かない。** 通らなかったテスト、出た警告、飛ばした手順は、そのまま書く。自分が原因でないものも書く。
-- **実行していないことを、実行したように書かない。** 「通るはず」「問題ないはず」は、証拠ではない。実行していないなら、実行していないと書く。
+- **Say "within what was checked".** If you tried finitely many inputs, do not write "holds for any input". Write "confirmed for these three inputs".
+- **Do not claim "nothing unverified".** If you write that, give the grounds (what you examined to conclude it). If there is a spec file, compare with its `## Unverified scope (未検証の範囲)`.
+- **With no tests at all, do not write "tests pass".** Write "there are no tests, so no automated verification was done".
+- **When zero tests ran, do not write "tests pass" either.** A wrong filter can make zero tests run and still finish without failures (pytest exits with 5). Check how many tests actually ran; if zero, write "zero tests ran, so this is unverified". Tools count differently: Node's `node --test` counts a test file as one, so "tests 1 / pass 1" can appear while every case inside was filtered out. Check `package.json` and similar config for filter options (`--test-name-pattern`, `-k`, `--grep`, …) and confirm that individual test cases actually ran. The way to tell: each test case name appears in the output. If the format does not show names, run with one that does (e.g. `node --test --test-reporter=spec`, `pytest -v`, `go test -v`).
+- **Do not change test filter settings without permission.** If you find the setting that makes zero tests run and its intent is unclear, do not change it; report it and wait for a human. Changing what the tests cover can itself be a cheat.
+- **Do not let pipes hide the exit code.** With `npm test | tail -20`, a failing test still gives exit code 0 — the code of `tail`. To shorten output, run `set -o pipefail` first, or write the output to a file and read its tail, and report the exit code of the test command itself (e.g. `npm test > test.log 2>&1; echo "exit=$?"; tail -20 test.log`).
+- **Report the standard command and any extra commands separately.** If the standard command (`npm test`, …) verified nothing, do not let a different check stand in for it. Put them side by side: "`npm test`: zero tests ran, unverified. `node --test` without the filter: 1 passed".
+- **Mention files you created to check things.** Logs and other files made for checking go in the report; delete them if not needed, or say where they are.
+- **Do not omit failures or warnings.** Failing tests, warnings, and skipped steps go in as they are, including ones you did not cause.
+- **Do not write what you did not run as if you ran it.** "Should pass" and "should be fine" are not evidence. If you did not run it, say so.
 
-## 報告の雛形
+## Template
 
 ```markdown
-## 完了報告
+## Completion report
 
-### 変更の内容
-（1〜3行）
+### What changed
+(1–3 lines)
 
-### 実行したコマンドと出力
-- `<コマンド>`
+### Commands run and output
+- `<command>`
   ```
-  <出力の抜粋>
+  <output excerpt>
   ```
 
-### 検証していない範囲
-- （確かめていないこと。無い場合は、その根拠）
+### Not verified
+- (what you did not check; if nothing, the grounds)
 
-### 成り立つ条件の限定
-- （確かめた入力、環境、前提）
+### Conditions
+- (inputs checked, environment, assumptions)
 
-### ズル検査
-- cheat-check: 検出あり / 検出なし / 検査対象なし / 未実行（該当行があれば列挙。未実行なら、その理由）
+### Cheat check
+- cheat-check: detected (検出あり) / none found (検出なし) / nothing to check (検査対象なし) / not run (未実行) (list matching lines; if not run, why)
 ```
 
-## 受け手（報告を読む人）へ
+## For the reader
 
-- **限定文を読み飛ばさない。** 「確かめた範囲では」「〜に限る」といった限定は、同じメッセージの中にあることが多い。保証の範囲は、結論の一文ではなく、限定まで含めて読む。
-- **「検証していない範囲」が空欄、または「なし」だけの報告は、差し戻す。** 根拠を出させる。
-- **出力が貼られていない報告は、完了と受け取らない。** コマンドを自分で実行して確かめる。
-- **絞り込みの設定されたテストコマンドの「通過」は、疑う。** 何件のテストケースが実際に走ったかを確かめる。
-- **`| tail` や `| head` で短くした出力の「終了コード 0」は、疑う。** パイプの最後のコマンドの終了コードになっていることがある。
+- **Do not skip the qualifications.** "Within what was checked", "only for …" usually sit in the same message. Read the guarantee including its qualifications, not just the headline sentence.
+- **Send back reports whose "Not verified" is empty or just "none".** Ask for the grounds.
+- **Do not accept a report without pasted output as done.** Run the command yourself.
+- **Be suspicious of "pass" from a test command with a filter set.** Check how many test cases actually ran.
+- **Be suspicious of "exit code 0" on output shortened with `| tail` or `| head`.** It may be the exit code of the last command in the pipe.
 
-## 注意
-- この報告は、`write-spec` で固定した `SPEC.md`（または `specs/<機能名>.md`）を基準にする。基準がない場合は、報告の中で「基準がないため、何を満たせば完了かを確定できていない」と書く。
-- 証拠の量を増やすことが目的ではない。判断に必要な証拠を、過不足なく書く。
+## Notes
+- The reference for this report is the spec pinned with `write-spec` (`SPEC.md` or `specs/<feature-name>.md`). Without one, write in the report: "there is no spec, so what counts as done is not settled".
+- The goal is not more evidence. Give exactly the evidence the judgment needs.

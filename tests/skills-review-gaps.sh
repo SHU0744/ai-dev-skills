@@ -12,7 +12,7 @@ new_repo; mkdir src; echo x > src/a.js; git add .; git commit -qm base
 printf 'it.skip("x",()=>{})\n' > src/new.test.js
 OUT=$(run HEAD)
 want 'src/new.test.js:1:' A-untracked
-echo "$OUT" | grep -q '^検査対象なし' && { echo "FAIL[H]: untracked-only reported 検査対象なし"; fail=1; }
+echo "$OUT" | grep -q '検査対象なし' && { echo "FAIL[H]: untracked-only reported 検査対象なし"; fail=1; }
 
 # B C D E F G: committed range, run from subdirectory
 new_repo; mkdir -p src specs .github/workflows
@@ -37,5 +37,4 @@ want 'src/b.js:2:.*catch' G-catch
 # prose checks
 grep -q 'pipefail' "$EV" || { echo "FAIL[4]: evidence-report has no pipe/exit-code rule"; fail=1; }
 grep -q '片方だけだと、何もしない実装が合格してしまう' "$WS" && { echo "FAIL[ws]: old safety/liveness wording"; fail=1; }
-for f in "$CK" "$EV" "$WS"; do sed -n '3p' "$f" | grep -q 'Use when' || { echo "FAIL[desc]: no English keywords in $(basename $(dirname $f))"; fail=1; }; done
 [ $fail = 0 ] && echo PASS; exit $fail

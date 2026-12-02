@@ -12,6 +12,8 @@ AI に実装を任せるときの品質を、次の5点で支えるスキル集�
 4. **別のモデルに、仕様を基準にレビューさせる**（`cross-review`）
 5. **完了を、証拠つきで報告させる**（`evidence-report`）
 
+各スキルには、エージェントが読む英語の `SKILL.md` と、人が読むための日本語訳 `SKILL.ja.md` があります。コマンドは両方で同じです。スキル同士が参照する名前（SPEC.md の節名 `## Invariants (不変条件)` や、結果の分類 `detected (検出あり)` など）は日英併記なので、仕様や報告は日本語でも英語でも書けます。日本語で頼めば、エージェントは日本語で応じます。
+
 `SKILL.md` という形式で書かれているので、この形式を読めるエージェントなら、特定のツールに依存せず使えます。
 Claude Code 固有の機能（サブエージェント、フック、`/loop` など）には依存していません。
 
@@ -21,11 +23,11 @@ Claude Code 固有の機能（サブエージェント、フック、`/loop` な
 
 | 順 | スキル | いつ使うか |
 | --- | --- | --- |
-| 1 | [`write-spec`](skills/write-spec/SKILL.md) | 実装の前に、正解の基準と守るべきルールを `SPEC.md` に固定したいとき |
-| 2 | [`mutation-probe`](skills/mutation-probe/SKILL.md) | コアロジックのテストが、本当にバグを捕まえられるかを確かめたいとき |
-| 3 | [`cheat-check`](skills/cheat-check/SKILL.md) | AI が書いた変更に、テストや仕様を迂回するズルが混じっていないか調べたいとき |
-| 4 | [`cross-review`](skills/cross-review/SKILL.md) | 書いたのとは別のモデルに、仕様を基準にレビューさせたいとき |
-| 5 | [`evidence-report`](skills/evidence-report/SKILL.md) | 完了を、実行したコマンドと出力、未検証の範囲つきで報告させたいとき |
+| 1 | [`write-spec`](skills/write-spec/SKILL.ja.md) | 実装の前に、正解の基準と守るべきルールを `SPEC.md` に固定したいとき |
+| 2 | [`mutation-probe`](skills/mutation-probe/SKILL.ja.md) | コアロジックのテストが、本当にバグを捕まえられるかを確かめたいとき |
+| 3 | [`cheat-check`](skills/cheat-check/SKILL.ja.md) | AI が書いた変更に、テストや仕様を迂回するズルが混じっていないか調べたいとき |
+| 4 | [`cross-review`](skills/cross-review/SKILL.ja.md) | 書いたのとは別のモデルに、仕様を基準にレビューさせたいとき |
+| 5 | [`evidence-report`](skills/evidence-report/SKILL.ja.md) | 完了を、実行したコマンドと出力、未検証の範囲つきで報告させたいとき |
 
 `mutation-probe` と `cross-review` は手間がかかるので、被害の大きい機能（認証、決済、状態遷移など）に絞って使うことを勧めます。
 

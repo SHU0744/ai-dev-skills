@@ -1,144 +1,144 @@
 ---
 name: mutation-probe
-description: テストが本当にバグを捕まえられるかを、わざとバグ（変異）を埋めて確かめたいときに使う。認証、決済、状態遷移などのコアロジックで、「テストは通るが、そのテストで十分か」を知りたい場面が対象。Use when checking whether tests actually catch bugs — inject small deliberate bugs (mutants) into core logic, run the tests, and report which mutants survived.
+description: Use when checking whether tests actually catch bugs — inject small deliberate bugs (mutants) into core logic, run the tests, and report which mutants survived. テストが本当にバグを捕まえられるかを、わざとバグ（変異）を埋めて確かめたいときに使う。
 ---
 
-# mutation-probe: わざとバグを埋めて、テストの感度を測る
+# mutation-probe: plant bugs on purpose to measure test sensitivity
 
-テストが通ることは、テストがバグを捕まえられることの証明にはなりません。
-出典の記事では、意図的にバグを埋めた「変種」を作り、検証がそれを検知できるかを確かめる手順（感度分析）が紹介されています。
-このスキルは、コアロジックに小さなバグを1つずつ埋め、テストが落ちるかを記録します。
+Passing tests do not prove that the tests can catch bugs.
+The source article describes a sensitivity analysis: build variants with deliberate bugs and check whether verification detects them.
+This skill plants small bugs in core logic one at a time and records whether the tests fail.
 
-## 使う場面
-- 認証、決済、権限、状態遷移など、間違えると被害が大きいロジックを実装した後
-- 「テストは通った」が、そのテストで十分かが分からないとき
+## When to use
+- After implementing logic where mistakes are costly: authentication, payments, permissions, state transitions
+- When "the tests pass" but you do not know whether those tests are enough
 
-全体に使うと時間がかかります。対象は、被害の大きいロジックに絞ります。
+Running it everywhere takes a long time. Limit it to the high-stakes logic.
 
-## 手順
+## Steps
 
-1. **対象と上限を決める。** 対象のファイルと関数を決める。変異の数（目安は 5〜10 個）か、使ってよい時間の上限を決める。上限に達したら、残りは試さずに終える。
-2. **今の状態を控え、基準のテストが通ることを確かめる。** 下の `snapshot` と `baseline` を実行する。基準のテストが失敗していると、どの変異も「検出」に見えてしまう。失敗するなら、変異を試す前に直す。
-3. **変異を1つずつ試す。** 1回に1か所だけ書き換える。`begin` でファイルを控えてから書き換え、`probe` でテストを実行する。`probe` は結果を記録し、ファイルを控えた状態に戻す。全部試したら、`verify_restored` で元に戻ったことを確かめる。
-4. **見逃された変異に対応する。** テストを足して検出できるようにするか、見逃しを「未検証の範囲」として報告する。どちらにしたかを記録する。
-5. **結果を、末尾の形式で報告する。**
+1. **Pick the target and a limit.** Choose the file and function. Set a number of mutants (about 5–10) or a time limit. When you hit the limit, stop and leave the rest untried.
+2. **Save the current state and check the baseline passes.** Run `snapshot` and `baseline` below. If the baseline fails, every mutant looks "killed". Fix it before trying mutants.
+3. **Try mutants one at a time.** Change exactly one place each time. Back up the file with `begin`, edit it, then run `probe`. `probe` records the result and restores the backed-up file. When done, check with `verify_restored`.
+4. **Deal with survivors.** Either add a test that kills the mutant, or report it as unverified scope. Record which you did.
+5. **Report in the format at the end.**
 
-## 変異の作り方
+## Making mutants
 
-仕様（`SPEC.md` や `specs/<機能名>.md`）の `## 安全性` と `## 不変条件` に関わる箇所を優先します。
+Prioritize code tied to the spec's `## Safety (安全性)` and `## Invariants (不変条件)` (in `SPEC.md` or `specs/<feature-name>.md`).
 
-| 種類 | 例 |
+| Kind | Examples |
 | --- | --- |
-| 境界を1つずらす | `>` を `>=` に、`<= 50` を `< 50` に |
-| 比較や論理を反転する | `==` を `!=` に、`&&` を `\|\|` に、条件の `!` を外す |
-| 値を少し変える | `100` を `101` に、`0` を `1` に、切り捨てを四捨五入に |
-| 処理を消す | 権限チェックの `return` を消す、検証の呼び出しを消す |
-| 戻り値を変える | 常に `true` を返す、空のリストを返す |
+| Shift a boundary by one | `>` to `>=`, `<= 50` to `< 50` |
+| Flip a comparison or logic | `==` to `!=`, `&&` to `\|\|`, drop a `!` |
+| Nudge a value | `100` to `101`, `0` to `1`, floor to round |
+| Remove a step | remove a permission check's `return`, remove a validation call |
+| Change a return value | always return `true`, return an empty list |
 
-- **コンパイルや構文が壊れる変異は数えない。** テストが落ちるのは当然で、テストの感度を測れない。
-- **意味が変わらない変異は除く。** 書き換えても動作が同じなら（等価変異）、見逃しても問題ではない。見逃しが出たら、まず等価でないかを確かめる。
-- 言語ごとの専用ツール（JavaScript/TypeScript の Stryker、Python の mutmut、Java の PIT など）が使えるなら、使ってもよい。その場合も、対象を絞り、結果は同じ形式で報告する。
+- **Mutants that break compilation or syntax do not count.** The tests fail trivially, which says nothing about their sensitivity.
+- **Exclude mutants that do not change behavior.** If the behavior is the same (an equivalent mutant), surviving is not a problem. When a mutant survives, first check whether it is equivalent.
+- If a language-specific tool is available (Stryker for JavaScript/TypeScript, mutmut for Python, PIT for Java, …), you may use it. Still limit the target, and report in the same format.
 
-## コマンド
+## Commands
 
-関数の定義と呼び出しは、同じシェルで実行する。
+Define the functions and call them in the same shell.
 
 ```bash
-# テストのコマンド。対象のロジックを確かめるテストが実際に走るものにする
+# Test command. It must actually run the tests that cover the target logic.
 TEST_CMD="npm test"
 PROBE_LOG="mutation-probe.log"
 PROBE_DIR="${PROBE_DIR:-$(mktemp -d)}"
 
-# 今の状態（未コミットの変更を含む）を控える。最後に verify_restored で比べる
+# Save the current state (including uncommitted changes). verify_restored compares against it at the end.
 snapshot() {
   git diff > "$PROBE_DIR/before.diff"
-  echo "今の状態を控えた"
+  echo "snapshot saved (今の状態を控えた)"
 }
 
-# snapshot の時点と同じ状態に戻っているかを確かめる
+# Check that the working tree is back to the snapshot state.
 verify_restored() {
   if git diff | cmp -s - "$PROBE_DIR/before.diff"; then
-    echo "元のまま（snapshot の時点と同じ）"
+    echo "restored (元のまま): same as at snapshot"
   else
-    echo "元に戻っていない。git diff を snapshot の時点（$PROBE_DIR/before.diff）と比べる"
+    echo "NOT restored (元に戻っていない): compare git diff with the snapshot ($PROBE_DIR/before.diff)"
     return 1
   fi
 }
 
-# 控えのファイル名。パスから作るので、別のファイルと混ざらない
+# Backup file name, derived from a checksum of the path so different files never collide.
 _probe_orig() {
   printf '%s/%s.orig' "$PROBE_DIR" "$(printf '%s' "$1" | cksum | tr ' ' '_')"
 }
 
-# 基準のテストが通ることを確かめる
+# Check that the tests pass before any mutation.
 baseline() {
   if bash -c "$TEST_CMD" > "$PROBE_DIR/baseline.out" 2>&1; then
-    echo "基準のテストは通過。変異を試してよい"
+    echo "baseline passed (基準のテストは通過): mutants can be tried"
   else
-    echo "基準のテストが失敗している。変異を試す前に直す（出力: $PROBE_DIR/baseline.out）"
+    echo "baseline FAILED (基準のテストが失敗): fix it before trying mutants (output: $PROBE_DIR/baseline.out)"
     return 1
   fi
 }
 
-# 書き換える前に、ファイルを控える。未コミットの変更も、そのまま控える
+# Call before editing. Backs up the file as it is now, uncommitted changes included.
 begin() {
   cp -p "$1" "$(_probe_orig "$1")"
 }
 
-# 書き換えた後に呼ぶ。テストを実行して結果を記録し、ファイルを控えた状態に戻す
-# $1 = 書き換えたファイル、$2 = 変異の説明
+# Call after editing. Runs the tests, records the result, and restores the backed-up file.
+# $1 = the edited file, $2 = a description of the mutant
 probe() {
   local orig; orig=$(_probe_orig "$1")
-  [ -f "$orig" ] || { echo "控えがない。先に begin $1 を実行する"; return 2; }
+  [ -f "$orig" ] || { echo "no backup (控えがない): run begin $1 first"; return 2; }
   if cmp -s "$orig" "$1"; then
-    echo "ファイルを書き換えていない。変異を入れてから probe を呼ぶ"
+    echo "file unchanged (書き換えていない): put a mutant in before calling probe"
     rm -f "$orig"; return 2
   fi
   local result
-  if bash -c "$TEST_CMD" > "$PROBE_DIR/last.out" 2>&1; then result="見逃し"; else result="検出"; fi
+  if bash -c "$TEST_CMD" > "$PROBE_DIR/last.out" 2>&1; then result="survived (見逃し)"; else result="killed (検出)"; fi
   cp -p "$orig" "$1" && rm -f "$orig"
   printf '%s\t%s\t%s\n' "$result" "$1" "$2" | tee -a "$PROBE_LOG"
 }
 ```
 
-使い方の例:
+Example:
 
 ```bash
 snapshot
 baseline
 begin src/discount.js
-# ここで src/discount.js を1か所だけ書き換える（例: r > 50 を r >= 50 に）
-probe src/discount.js '割引率の上限の境界 > を >= に'
-# 全部試したら
+# Edit exactly one place in src/discount.js here (e.g. change r > 50 to r >= 50)
+probe src/discount.js 'rate cap boundary: > to >='
+# After trying all mutants
 verify_restored
 ```
 
-- `probe` は、テストが失敗したら `検出`、通ったら `見逃し` と記録する。
-- 書き換えは、エージェントのファイル編集の機能で行うのが確実。`sed` を使うなら、macOS は `sed -i '' 's/前/後/' ファイル`、GNU（Linux）は `sed -i 's/前/後/' ファイル` と書き方が違う。
-- 途中で止まったときは、`$PROBE_DIR` の `.orig` ファイルから元に戻す。最後に `verify_restored` で、`snapshot` の時点と同じかを確かめる。未コミットの変更があっても、比べられる。
-- `mutation-probe.log` は確認用のファイル。報告に結果を書いたら消してよい。
+- `probe` records `killed (検出)` if the tests fail and `survived (見逃し)` if they pass.
+- Editing is most reliable with your agent's file-editing feature. With `sed`, macOS needs `sed -i '' 's/before/after/' file` and GNU (Linux) needs `sed -i 's/before/after/' file`.
+- If you stop midway, restore from the `.orig` files in `$PROBE_DIR`. At the end, `verify_restored` checks the state matches the `snapshot`, even with uncommitted changes.
+- `mutation-probe.log` is a working file. Delete it once the results are in your report.
 
-## 報告の形式
+## Report format
 
 ```markdown
-## 感度分析の結果
+## Sensitivity analysis
 
-- 対象: <ファイルと関数>
-- テストのコマンド: <TEST_CMD>
-- 試した変異: <N> 個（検出 <A>、見逃し <B>、除外 <C>）。件数は、テストを足す前の最初の判定で数える。テストを足して検出に変わったものは、表の「対応」に書く
-- 上限: <決めた個数か時間>。上限で打ち切ったなら、その旨
+- Target: <file and function>
+- Test command: <TEST_CMD>
+- Mutants tried: <N> (killed <A>, survived <B>, excluded <C>). Count by the first result, before adding tests. Mutants killed after adding a test go in the "Action" column.
+- Limit: <count or time>. Say so if you stopped at the limit.
 
-| 結果 | 変異 | 対応 |
+| Result | Mutant | Action |
 | --- | --- | --- |
-| 検出 | 割引率の上限 `>` を `>=` に | なし |
-| 見逃し | 端数の切り捨てを四捨五入に | テスト `rounds down fractions` を追加し、検出を確認 |
-| 見逃し | ログ出力を消す | 等価変異（動作に影響しない）として除外 |
+| killed (検出) | rate cap `>` to `>=` | none |
+| survived (見逃し) | floor to round | added test `rounds down fractions`, confirmed killed |
+| survived (見逃し) | removed a log line | excluded as equivalent (no behavior change) |
 
-### 未検証の範囲
-- （見逃しのまま残した変異と、その理由。試していない箇所）
+### Not verified
+- (mutants left surviving and why; places not tried)
 ```
 
-## 注意
-- 試した変異は、すべての可能なバグのごく一部にすぎない。「全部検出した」は、試した変異に限った話として書く。
-- テストを足して見逃しを直したら、同じ変異をもう一度 `probe` して、`検出` になることを確かめる。
-- 結果は、同じ集まりの `evidence-report` の「検証していない範囲」に反映する。
+## Notes
+- The mutants you tried are a tiny fraction of all possible bugs. "All killed" holds only for the mutants you tried.
+- After adding a test for a survivor, `probe` the same mutant again and confirm it is now `killed (検出)`.
+- Carry the result into the "Not verified" part of `evidence-report` from the same collection.

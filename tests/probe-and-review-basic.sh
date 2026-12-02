@@ -32,7 +32,7 @@ git checkout -q -- d.js 2>/dev/null; git checkout -q -b work
 printf '## 不変条件\n- 割引率は 0〜50%%\n' > SPEC.md; sedi 's/r>50/r>80/' d.js; git add .; git commit -qm w
 printf 'new file content\n' > extra.js
 o=$(cd "$T" && bash -c "RANGE='HEAD'; source '$BC' >/dev/null 2>&1; make_review_package SPEC.md && cat \"\$REVIEW_FILE\"")
-for w in '割引率は 0〜50%' 'extra.js' '## 仕様' '## 差分' '重大度'; do echo "$o" | grep -q "$w" || { echo "FAIL[pkg-head]: missing $w"; fail=1; }; done
+for w in '割引率は 0〜50%' 'extra.js' 'Spec (仕様)' 'Diff (差分)' 'Severity'; do echo "$o" | grep -q "$w" || { echo "FAIL[pkg-head]: missing $w"; fail=1; }; done
 o=$(cd "$T" && bash -c "RANGE='main...HEAD'; source '$BC' >/dev/null 2>&1; make_review_package SPEC.md && cat \"\$REVIEW_FILE\"")
 echo "$o" | grep -q 'r>80' || { echo "FAIL[pkg-range]: committed diff missing"; fail=1; }
 o=$(cd "$T" && bash -c "RANGE='main...HEAD'; source '$BC' >/dev/null 2>&1; make_review_package NOPE.md" 2>&1); echo "$o" | grep -q '仕様のファイルがない' || { echo "FAIL[pkg-nospec]: $o"; fail=1; }

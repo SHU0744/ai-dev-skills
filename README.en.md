@@ -12,7 +12,7 @@ A set of agent skills that keep quality up when you hand implementation to an AI
 4. **Have a different model review the change against the spec** (`cross-review`)
 5. **Report completion with evidence, not a claim** (`evidence-report`)
 
-> **Note:** the skill bodies (`SKILL.md`) are written in **Japanese**. Each skill's `description` also carries an English "Use when" sentence, so agents can pick the right skill from an English request. The shell commands inside the skills are language-neutral.
+Each skill has an English `SKILL.md` (what agents load) and a Japanese translation, `SKILL.ja.md`, for human readers. The commands are identical in both, and the names other skills rely on — spec headings such as `## Invariants (不変条件)` and result labels such as `detected (検出あり)` — are bilingual, so specs and reports work in either language.
 
 The skills use the `SKILL.md` format, so any agent that reads that format can use them. They do not depend on Claude Code-specific features (subagents, hooks, `/loop`, and so on).
 

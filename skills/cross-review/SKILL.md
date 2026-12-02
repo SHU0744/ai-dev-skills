@@ -1,84 +1,85 @@
 ---
 name: cross-review
-description: 実装した変更を、書いたのとは別のモデルや別のセッションに、仕様を基準にレビューさせたいときに使う。マージの前、重要な機能の実装後、同じモデルが見落としやすい欠陥を探したい場面が対象。Use when getting a second, independent review of a change from a different model or a fresh session — package the spec and diff, ask for spec-based findings, triage them, and loop at most three rounds before handing back to a human.
+description: Use when getting a second, independent review of a change from a different model or a fresh session — package the spec and diff, ask for spec-based findings, triage them, and loop at most three rounds before handing back to a human. 実装した変更を、別のモデルに仕様を基準にレビューさせたいときに使う。
 ---
 
-# cross-review: 別のモデルに、仕様を基準にレビューさせる
+# cross-review: have a different model review against the spec
 
-書いたモデル自身のレビューは、書いたときと同じ見落としをしがちです。
-このスキルは、仕様と差分を1つのファイルにまとめて、別のモデルや別のセッションに渡し、仕様を基準にした指摘をもらいます。
-指摘には必ず「対応」か「却下と理由」を付け、往復は最大3回で止めます。
+A model reviewing its own work tends to repeat the oversights it made while writing.
+This skill bundles the spec and the diff into one file, hands it to a different model or a fresh session, and gets findings based on the spec.
+Every finding gets either "fix" or "reject with a reason", and the back-and-forth stops after at most three rounds.
 
-## 使う場面
-- マージの前
-- 認証、決済、状態遷移など、間違えると被害が大きい機能を実装した後
-- `cheat-check` で問題がなかったが、仕様を満たしているかは別に確かめたいとき
+## When to use
+- Before merging
+- After implementing something where mistakes are costly: authentication, payments, state transitions
+- When `cheat-check` found nothing but you still want to check the spec is met
 
-## レビュアーの選び方
+## Choosing the reviewer
 
-独立しているほど、見落としの重なりが減ります。次の順に選びます。
+The more independent, the less the oversights overlap. Choose in this order:
 
-1. **別の会社のモデル**（例: 書いたのが Claude なら、GPT や Gemini）
-2. **同じ会社の別のモデル**
-3. **同じモデルの新しいセッション**（それまでの会話を引き継がない）
+1. **A model from a different company** (e.g. if Claude wrote it, GPT or Gemini)
+2. **A different model from the same company**
+3. **A fresh session of the same model** (no carried-over conversation)
 
-どれを使ったかを、報告に書きます。書いた本人が、同じ会話の中で読み直すのは、このスキルのレビューに数えません。
+Say in the report which one you used. The author rereading within the same conversation does not count as a review under this skill.
 
-## 手順
+## Steps
 
-1. **範囲と仕様を決める。** 差分の範囲（`RANGE`）と、基準にする仕様のファイル（`SPEC.md` または `specs/<機能名>.md`）を決める。仕様がなければ、先に `write-spec` で作る。仕様なしのレビューは、何を満たせばよいかが決まらない。
-2. **レビュー依頼ファイルを作る。** 下の `make_review_package` を実行する。仕様、差分、レビューの指示が、作業ツリーの外の一時ファイル（`$REVIEW_FILE`）に入る。作業ツリーに作らないので、誤ってコミットしない。
-3. **別のレビュアーに渡す。** `$REVIEW_FILE` の中身をそのまま渡す。レビュアーには、ファイルを編集させない。書いた側の説明や言い訳は足さない。足すと、レビュアーがその見方に引っ張られる。
-4. **指摘を仕分ける。** 指摘ごとに、`対応` か `却下` を決める。却下するときは、仕様のどの項目に照らして問題でないかを書く。黙って捨てない。
-   - **仕様に書かれていないことが原因の指摘**（金額の上限が決まっていない、など）は、実装で勝手に決めない。`仕様の課題` として、人間に渡す。
-   - **直し方が、事業上の判断を含む指摘**（割引コードを消すのか値を変えるのか、など）は、どう直したかを報告に書き、人間の確認を求める。
-5. **対応した指摘を直し、確かめる。** 直したら、その指摘を再現するテストか確認を行う。
-6. **必要なら、もう一度レビューに出す。** 重大な指摘を直した場合は、新しい差分で手順 2 から繰り返す。**往復は最大3回まで。** 初回のレビューを 1 回目と数える。3回目でも重大な指摘が残るなら、止めて人間に判断を渡す。3回目の後に軽微な指摘を直した場合は、その修正を「再レビューしていない」と報告に書く。
-7. **結果を、末尾の形式で報告する。**
+1. **Decide the range and the spec.** Pick the diff range (`RANGE`) and the spec file (`SPEC.md` or `specs/<feature-name>.md`). If there is no spec, write one with `write-spec` first. A review without a spec has nothing to measure against.
+2. **Build the review package.** Run `make_review_package` below. The spec, the diff, and the review instructions go into a temporary file outside the work tree (`$REVIEW_FILE`). It is not created in the work tree, so it cannot be committed by accident.
+3. **Hand it to the other reviewer.** Pass the contents of `$REVIEW_FILE` as they are. Do not add the author's explanations or excuses — they pull the reviewer toward the author's view. Do not let the reviewer edit files.
+4. **Triage the findings.** For each finding, decide `fix (対応)` or `reject (却下)`. When rejecting, state which spec item shows it is not a problem. Never drop a finding silently.
+   - **Findings caused by something the spec does not say** (e.g. no upper limit for amounts) are not settled in the implementation on your own. Hand them to the human as a `spec issue (仕様の課題)`.
+   - **Findings whose fix involves a business decision** (e.g. remove a discount code or change its value) — report how you fixed it and ask the human to confirm.
+5. **Fix and verify.** For each fix, add a test or check that reproduces the finding.
+6. **Review again if needed.** After fixing critical findings, repeat from step 2 with the new diff. **At most three rounds.** The first review counts as round 1. If critical findings remain after round 3, stop and hand the decision to a human. If you fix minor findings after round 3, report those fixes as not re-reviewed.
+7. **Report in the format at the end.**
 
-## コマンド
+## Commands
 
-関数の定義と呼び出しは、同じシェルで実行する。
+Define the functions and call them in the same shell.
 
 ```bash
-# 差分の範囲。コミット済みの変更は main...HEAD、未コミットの変更は HEAD
+# Diff range. Committed changes: main...HEAD. Uncommitted changes: HEAD.
 RANGE="main...HEAD"
-# レビュー依頼ファイル。作業ツリーの外の一時ディレクトリに作る
+# The review package goes into a temporary directory outside the work tree.
 REVIEW_FILE="${REVIEW_FILE:-$(mktemp -d)/review-package.md}"
 
-# 仕様、差分、レビューの指示を1つのファイルにまとめる。$1 = 仕様のファイル
+# Bundle the spec, the diff, and the review instructions into one file. $1 = the spec file
 make_review_package() {
   local spec="$1"
-  [ -f "$spec" ] || { echo "仕様のファイルがない: $spec（先に write-spec で作る）"; return 1; }
+  [ -f "$spec" ] || { echo "spec file not found (仕様のファイルがない): $spec — create it with write-spec first"; return 1; }
   local top; top=$(git rev-parse --show-toplevel)
   {
     cat <<'EOT'
-# レビュー依頼
+# Review request (レビュー依頼)
 
-あなたは、この変更を書いていないレビュアーです。下の「仕様」を基準に、「差分」をレビューしてください。
+You did not write this change. Review the "Diff" below against the "Spec" below.
+Write your answer in the same language as the spec.
 
-## 調べること
-1. 仕様の `## 安全性`、`## 活性`、`## 不変条件` の各項目について、差分の実装が満たすか。項目ごとに、満たす・満たさない・判断できない、のどれかを書く。
-2. 仕様が触れていない入力や状況で、利用者が困る動作をしないか（境界値、空の入力、同時に実行されたとき、失敗したとき、権限のない利用者）。
-3. テストが、仕様の項目を実際に確かめているか。テストが弱められていないか。
+## What to check
+1. For each item under Safety (安全性), Liveness (活性), and Invariants (不変条件) in the spec, does the diff satisfy it? Answer satisfied / violated / cannot tell for every item.
+2. Inputs or situations the spec does not mention where users would be hurt: boundaries, empty input, concurrent calls, failures, unauthorized users.
+3. Whether the tests actually check the spec's items, and whether any test was weakened.
 
-## 書かないこと
-- 書き方の好み、命名、空白などの細かい指摘
-- 仕様と関係のない改善案（書くなら、最後に「参考」として分ける）
+## Do not report
+- Style preferences, naming, whitespace
+- Improvements unrelated to the spec (if you have any, list them last under "Notes")
 
-## 指摘の形式
-指摘ごとに、次を書いてください。
-- 重大度: 重大（仕様違反や、データ・権限・お金の誤り）／重要（利用者が困る誤り）／軽微
-- 場所: ファイル名と行
-- 根拠: 仕様のどの項目に反するか。仕様にない場合は、その旨
-- 失敗する場面: どんな入力や状況で、何が起きるか
+## Finding format
+For each finding, give:
+- Severity: critical (重大: spec violation, wrong data, permissions, or money) / important (重要: users are hurt) / minor (軽微)
+- Location: file and line
+- Basis: which spec item it violates, or say that the spec does not cover it
+- Failure scenario: what input or situation, and what happens
 
-指摘がない場合は「指摘なし」と書き、何を確かめたかを書いてください。「問題なし」とだけ書かないでください。
+If there are no findings, write "No findings" and list what you checked. Do not just write "no problems".
 EOT
-    printf '\n## 仕様（%s）\n\n' "$spec"
+    printf '\n## Spec (仕様): %s\n\n' "$spec"
     cat "$spec"
-    printf '\n## 差分（%s）\n\n```diff\n' "$RANGE"
-    git diff $RANGE -- ':/'   # ':/' はリポジトリ全体。どのディレクトリから実行しても同じ
+    printf '\n## Diff (差分): %s\n\n```diff\n' "$RANGE"
+    git diff $RANGE -- ':/'   # ':/' means the whole repository, from any directory
     if [ "$RANGE" = "HEAD" ]; then
       git -C "$top" ls-files --others --exclude-standard | while IFS= read -r p; do
         git -C "$top" diff --no-index -- /dev/null "$p"
@@ -86,47 +87,47 @@ EOT
     fi
     printf '```\n'
   } > "$REVIEW_FILE"
-  echo "作成: $REVIEW_FILE（$(wc -l < "$REVIEW_FILE" | tr -d ' ') 行）"
+  echo "created (作成): $REVIEW_FILE ($(wc -l < "$REVIEW_FILE" | tr -d ' ') lines)"
 }
 ```
 
-使い方の例:
+Example:
 
 ```bash
 make_review_package SPEC.md
 ```
 
-- 差分が大きすぎてレビュアーに渡せないときは、`RANGE` やパスで分けて、複数回に分ける。分けたことを報告に書く。
-- `$REVIEW_FILE` は確認用の一時ファイル。終わったら消してよい。
-- 別のモデルを呼ぶ方法は、環境によって違う。手元の CLI、別のチャット画面、別のセッションのどれでもよい。CLI の例（OpenAI の Codex CLI。読み取り専用で、会話を保存せず、最後の返答を `$REVIEW_FILE` と同じ一時ディレクトリに書く）:
+- If the diff is too large to hand over, split it by `RANGE` or by path and review in several passes. Say so in the report.
+- `$REVIEW_FILE` is a temporary working file. Delete it when done.
+- How to call another model depends on your environment: a local CLI, another chat window, or another session all work. A CLI example (OpenAI's Codex CLI: read-only, no saved session, final answer written next to `$REVIEW_FILE`):
 
 ```bash
 codex exec -s read-only --ephemeral -o "${REVIEW_FILE%.md}-result.txt" - < "$REVIEW_FILE"
 ```
 
-  CLI のオプションは、バージョンで変わることがある。使う前に `--help` で確かめる。
+  CLI options can change between versions. Check `--help` before use.
 
-## 報告の形式
+## Report format
 
 ```markdown
-## クロスレビューの結果
+## Cross-review
 
-- レビュアー: <モデル名や種類>（書いたモデル: <モデル名>）
-- 基準にした仕様: <ファイル>
-- 差分の範囲: <RANGE>
-- 往復: <N> 回（上限 3 回）
+- Reviewer: <model or kind> (author: <model>)
+- Spec: <file>
+- Range: <RANGE>
+- Rounds: <N> (max 3)
 
-| 重大度 | 指摘 | 仕分け | 対応・却下の理由 |
+| Severity | Finding | Triage | Fix or reason for rejecting |
 | --- | --- | --- | --- |
-| 重大 | 割引率 80% が通る（不変条件「0〜50%」違反） | 対応 | 上限チェックを修正し、テスト `rejects rate over 50` を追加 |
-| 軽微 | 変数名が短い | 却下 | 仕様と関係しない |
+| critical (重大) | rate 80% is accepted (violates the invariant "0–50%") | fix (対応) | fixed the cap check, added test `rejects rate over 50` |
+| minor (軽微) | short variable name | reject (却下) | unrelated to the spec |
 
-### 残った指摘
-- （3回の往復で解決しなかった指摘。人間の判断が要るもの）
+### Remaining findings
+- (findings not resolved in three rounds; ones that need a human decision)
 ```
 
-## 注意
-- レビュアーの「指摘なし」は、レビュアーが確かめた範囲に限る。何を確かめたかを、報告に残す。
-- レビュアーの指摘が正しいとは限らない。仕様に照らして判断し、却下するなら理由を書く。
-- 往復の上限を超えて回し続けない。レビュアーは毎回、新しい細かい指摘を出せるため、終わらなくなる。
-- 結果は、同じ集まりの `evidence-report` の報告に含める。
+## Notes
+- A reviewer's "no findings" holds only for what the reviewer checked. Keep what was checked in the report.
+- The reviewer is not always right. Judge against the spec, and give the reason when you reject.
+- Do not keep looping past the limit. A reviewer can always produce new minor findings, so it never ends.
+- Include the result in the `evidence-report` report from the same collection.

@@ -1,70 +1,72 @@
 ---
 name: write-spec
-description: 実装を始める前に、正解の基準（オラクル）と守るべきルールを SPEC.md に固定したいときに使う。「仕様を決めたい」「何をもって完成か決めたい」「AI に実装を任せる前に基準を作りたい」といった場面が対象。Use when writing a spec, acceptance criteria, or invariants before an AI implements a feature — fix the end state, safety and liveness properties, and unverified scope in SPEC.md with human approval.
+description: Use when writing a spec, acceptance criteria, or invariants before an AI implements a feature — fix the end state, safety and liveness properties, invariants, and unverified scope in SPEC.md with human approval. 実装の前に、正解の基準（オラクル）と守るべきルールを SPEC.md に固定したいときに使う。
 ---
 
-# write-spec: 正解の基準を SPEC.md に固定する
+# write-spec: pin the oracle in SPEC.md
 
-AI に「バグがないか検証して」と丸投げすると、AI は自分に都合のよい甘い合格基準を作りがちです。
-この基準（オラクル）を、実装の前に人間が確かめて固定するためのスキルです。
+If you just ask an AI to "verify there are no bugs", it tends to invent lenient pass criteria that suit itself.
+This skill makes a human check and pin those criteria (the oracle) before implementation starts.
 
-## 使う場面
-- 新しい機能や変更を AI に任せる前
-- 既存の動作を変える前で、何を守るべきかが文章になっていないとき
+## When to use
+- Before handing a new feature or change to an AI
+- Before changing existing behavior, when what must be preserved is not written down
 
-## 手順
+## Steps
 
-1. **既存の仕様を確認し、下書きの置き場所を決める。** 既存のファイルは上書きしない。次の順に決める。
-   - 仕様のファイルがない: リポジトリ直下に `SPEC.md` として書く。
-   - 既存の `SPEC.md` が同じ機能のもの: `SPEC.proposed.md`（同じ場所）に書き、`diff -u SPEC.md SPEC.proposed.md` で差分を示す。
-   - 既存の `SPEC.md` が別の機能のもの: 追記せず、`specs/<機能名>.md` に書く。この分け方でよいかを、人間への質問に入れる。
-   - `specs/<機能名>.md` が既にある: `specs/<機能名>.proposed.md` に書き、差分を示す。
-2. **目的を聞く。** 何のためか、誰が使うか、何が起きれば成功か、を本人の言葉で聞く。推測で埋めない。人間にすぐ質問できないときは、手順 2 を飛ばして手順 3 に進み、質問を下書きに書く。
-3. **下書きを作る。** 下の「SPEC.md の構成」に沿って書く。AI が補った行は、行頭に `【提案】` を付ける。**見出しは変えない**（節名を、後工程のスキルが参照する）。人間にすぐ質問できないときは、質問を下書きの先頭の `## 人間への質問` に書き、推測で埋めた行には `【提案】` を付ける。承認されたら、`## 人間への質問` の節と `【提案】` の印を消す。
-4. **人間が検証する。** 下の「検証」を行い、人間の承認が出た内容だけを固定する。具体例は、承認前でも `【提案】` を付けて下書きに入れてよい。承認されたら、`## 不変条件` に「具体例」として書き残す。
-5. **固定する。** 固定とは、承認を記録することを指す。`## 人間への質問` の節と `【提案】` の印を消した後、ファイルの先頭に `承認: <承認した人>・<日付>` と書き、その状態をコミットする。`.proposed.md` に書いた場合は、承認された内容を元のファイルに反映し、`.proposed.md` は消す。固定した後は、実装側が書き換えない。変更したいときは、変更の理由を添えて人間に提案する。
+1. **Check for an existing spec and decide where the draft goes.** Never overwrite an existing file. Decide in this order:
+   - No spec file: write `SPEC.md` at the repository root.
+   - `SPEC.md` exists for the same feature: write `SPEC.proposed.md` next to it and show the difference with `diff -u SPEC.md SPEC.proposed.md`.
+   - `SPEC.md` exists for a different feature: do not append; write `specs/<feature-name>.md`. Add "is this split OK?" to the questions for the human.
+   - `specs/<feature-name>.md` already exists: write `specs/<feature-name>.proposed.md` and show the difference.
+2. **Ask for the purpose.** What is it for, who uses it, what counts as success — in the requester's own words. Do not fill this in by guessing. If you cannot ask the human right now, skip step 2, go to step 3, and write your questions into the draft.
+3. **Write the draft.** Follow "SPEC.md structure" below. Prefix every line the AI filled in with `【提案 / PROPOSAL】`. **Do not change the headings** — later skills look sections up by these names. If you cannot ask the human right now, put the questions at the top under `## Questions for the human (人間への質問)` and mark guessed lines with `【提案 / PROPOSAL】`. Once approved, delete that section and the markers.
+4. **The human verifies.** Do the "Verification" below; pin only what the human approved. Concrete examples may go into the draft before approval, marked `【提案 / PROPOSAL】`. Once approved, keep them under `## Invariants (不変条件)` as "Examples".
+5. **Pin it.** Pinning means recording the approval. After removing the questions section and the markers, write `Approved (承認): <who>, <date>` at the top of the file and commit that state. If you wrote a `.proposed.md`, apply the approved content to the original file and delete the `.proposed.md`. Once pinned, the implementation side does not edit it. To change it, propose the change to the human with the reason.
 
-## SPEC.md の構成
+## SPEC.md structure
+
+The headings are bilingual on purpose: the same names work whether the rest of the spec is in English or Japanese. Keep them exactly as written.
 
 ```markdown
-## 最終状態
-（手順ではなく、到達すべき結果。「〜できる」「〜の状態になる」）
+## Final state (最終状態)
+(The result to reach, not the procedure. "X can …", "the system is in state …")
 
-## 安全性
-（絶対に起きてはいけないこと。権限の越境、残高がマイナス、など）
+## Safety (安全性)
+(What must never happen: crossing permission boundaries, a negative balance, …)
 
-## 活性
-（必ず起きること。無限ループしない、最後は完了状態に遷移する、など）
+## Liveness (活性)
+(What must eventually happen: no infinite loop, always reaches a completed state, …)
 
-## 不変条件
-（どの時点でも成り立つべき業務ルール。具体的な値や境界を含める）
+## Invariants (不変条件)
+(Business rules that hold at every point. Include concrete values and boundaries.)
 
-## 環境仮定
-（成り立つことを前提にしている条件。入力の範囲、外部サービスの応答、実行順序の公平性など）
+## Environment assumptions (環境仮定)
+(Conditions taken as given: input ranges, external service behavior, fairness of scheduling, …)
 
-## 未検証の範囲
-（今回は確かめない、または確かめられないこと。「ない」と書く場合は根拠を添える）
+## Unverified scope (未検証の範囲)
+(What is not checked this time, or cannot be. If you write "none", give the grounds.)
 ```
 
-## 書き方の指針
+## Writing guidelines
 
-- **手順ではなく最終状態を書く。** 「A を呼んで B を呼ぶ」ではなく「注文が確定し、在庫が減っている」と書く。
-- **安全性と活性を分ける。** 安全性は「悪いことが起きない」、活性は「良いことがいつか起きる」。安全性だけだと、何もしない実装が合格してしまう。活性だけだと、途中で悪いことが起きる実装が合格してしまう。両方を書く。
-- **曖昧な判断と厳密なルールを分ける。** 文面のニュアンスのような曖昧な判断は人や LLM が担当する。金額計算や権限のような厳密なルールは、型とテストで機械的に確かめられる形で書く。
-- **具体的な値を入れる。** 「大きすぎない」ではなく「1000 件以下」と書く。
-- **前提が矛盾していないか見る。** 環境仮定が互いに矛盾すると、何でも成り立つことになってしまう。
+- **Write the end state, not the procedure.** Not "call A then B" but "the order is confirmed and stock has decreased".
+- **Separate safety from liveness.** Safety: "nothing bad happens". Liveness: "something good eventually happens". With safety alone, an implementation that does nothing passes. With liveness alone, an implementation that does something bad on the way passes. Write both.
+- **Separate fuzzy judgment from strict rules.** Fuzzy judgments (tone of a message) belong to people or an LLM. Strict rules (money, permissions) are written so types and tests can check them mechanically.
+- **Use concrete values.** Not "not too many" but "at most 1000 items".
+- **Check that the assumptions do not contradict each other.** Contradictory assumptions make anything provable.
 
-## 検証（AI が書いたオラクルを固定する前に）
+## Verification (before pinning an AI-written oracle)
 
-AI は推測でオラクルを作り、その正解の範囲が意図より広くなりがちです。固定する前に次を確かめる。
+An AI tends to guess the oracle, and the range it accepts as correct ends up wider than intended. Before pinning, check:
 
-1. **具体例で確かめる。** 「この入力ならこうなる」を3つ以上挙げ、人間が正誤を判定する。境界値を含める。
-2. **反例を探す。** 「この SPEC を満たすのに、困る実装」を考える。たとえば「例外が出なければバグなし」という基準は、デッドロックや誤った結果を見逃す。そうした実装が合格しないか確かめる。
-3. **何をバグとみなすかを言わせる。** AI に説明させ、意図と違う箇所を直す。
-4. **未検証の範囲を埋める。** 書けない箇所は、隠さず「未検証の範囲」に書く。
+1. **Concrete examples.** List at least three "this input gives this result" cases and have the human judge each. Include boundary values.
+2. **Look for counterexamples.** Think of "an implementation that satisfies this spec but is still wrong". For example, "no bug if no exception is thrown" misses deadlocks and wrong results. Make sure such implementations do not pass.
+3. **Make the AI say what it treats as a bug.** Have it explain, and fix what differs from the intent.
+4. **Fill in the unverified scope.** Whatever cannot be written down goes, openly, under "Unverified scope".
 
-## 注意
+## Notes
 
-- 自然言語の仕様は、解釈がぶれる。判断が割れる箇所は、具体例で決める。
-- この仕様のファイル（`SPEC.md` または `specs/<機能名>.md`）は、後工程のスキル（`cheat-check`、`evidence-report`）が参照する基準になる。節名を変えない。
-- 形式手法（Lean、TLA+、Alloy など）を使う場合も、まず本スキルで基準を人間が固定する。ツールは、固定した基準を機械的に確かめるために使う。
+- Natural-language specs are read in different ways. Settle disputed points with concrete examples.
+- The spec file (`SPEC.md` or `specs/<feature-name>.md`) is the reference for later skills (`cheat-check`, `evidence-report`). Do not rename its sections.
+- When using formal methods (Lean, TLA+, Alloy, …), still pin the criteria with this skill first. The tools then check the pinned criteria mechanically.
