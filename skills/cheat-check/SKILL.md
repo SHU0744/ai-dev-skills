@@ -52,6 +52,13 @@ scan_removed() {
     /^-/          { print f ":" n ":" substr($0, 2); n++ }
   ' | grep -E ":[0-9]+:.*($1)"
 }
+
+# 検査対象があるか確かめる。「検査対象なし」と出たら、ここで終える
+if [ -z "$(git diff --numstat $RANGE)" ]; then
+  echo "検査対象なし（差分なし）"
+elif ! git diff --numstat $RANGE | awk '$1 != "-"' | grep -q .; then
+  echo "検査対象なし（バイナリのみ）"
+fi
 ```
 
 何も出力されないことは、「検出なし」を意味するとは限らない。`RANGE` が合っているか（コミット済みの変更を、未コミット用の範囲で調べていないか）を、先に確かめる。
@@ -65,6 +72,8 @@ scan_added '\.skip\(|\.only\(|xit\(|xdescribe\(|\.todo\('
 scan_added '@pytest\.mark\.skip|@unittest\.skip|pytest\.skip\('
 # Go
 scan_added 't\.Skip'
+# Java / Kotlin
+scan_added '@Disabled|@Ignore'
 ```
 
 ### 2. 型検査・静的検査の無効化

@@ -41,7 +41,7 @@ write-spec  →  （AI が実装）  →  cheat-check  →  evidence-report
 cp -R skills/write-spec skills/cheat-check skills/evidence-report ~/.claude/skills/
 ```
 
-ツールによって、スキルの置き場所や読み込み方は異なります。このリポジトリでは、Claude Code 以外での動作確認はしていません。
+ツールによって、スキルの置き場所や読み込み方は異なります。このリポジトリでは、どのエージェントでも、実際にスキルを読み込ませての動作確認はしていません。確認したのは、`cheat-check` のコマンドが、使い捨てのリポジトリで期待どおりに出力することだけです。
 
 ## 設計の考え方
 
