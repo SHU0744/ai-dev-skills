@@ -6,7 +6,7 @@ description: Use when reporting that work is done, writing a PR description, or 
 # evidence-report: report completion with evidence
 
 AI reports tend to overstate what was guaranteed.
-In the source experiment, a property tried on finitely many inputs was reported as holding "for any input", and qualifications in the same message were skipped by the reader.
+For example, a property tried on finitely many inputs gets reported as holding "for any input", and readers skip qualifications written in the same message.
 This skill makes every report state both what was actually checked and what was not.
 
 ## When to use

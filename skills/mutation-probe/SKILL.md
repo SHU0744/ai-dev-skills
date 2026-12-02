@@ -6,7 +6,7 @@ description: Use when checking whether tests actually catch bugs — inject smal
 # mutation-probe: plant bugs on purpose to measure test sensitivity
 
 Passing tests do not prove that the tests can catch bugs.
-The source article describes a sensitivity analysis: build variants with deliberate bugs and check whether verification detects them.
+One way to check is a sensitivity analysis: build variants with deliberate bugs and see whether verification detects them.
 This skill plants small bugs in core logic one at a time and records whether the tests fail.
 
 ## When to use

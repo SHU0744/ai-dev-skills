@@ -6,7 +6,7 @@ description: Use when reviewing AI-written changes for test or spec tampering â€
 # cheat-check: find AI cheating in the diff
 
 To get tests to pass, an AI sometimes weakens the tests or the spec instead of fixing the code.
-One of the source articles reports a case where a proposition that could not be proved was simply declared as an axiom.
+In formal proofs, for example, an AI may simply declare a proposition it cannot prove as an axiom.
 This skill looks for traces of such bypasses in the diff, mechanically.
 
 ## When to use
