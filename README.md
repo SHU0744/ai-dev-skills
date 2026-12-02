@@ -87,6 +87,19 @@ cp -R skills/* ~/.claude/skills/
 - 各スキルの具体的な検出パターンやコマンド例は、このリポジトリの作者が、記事の考え方をもとに書いたものです。記事そのものの内容ではありません。
 - 正解の基準の質は、人間が確かめた範囲を超えません。
 
+## テスト
+
+各スキルのコマンド（`cheat-check` の検出、`mutation-probe` の復元、`cross-review` のレビュー依頼ファイルなど）と、`SKILL.md` の frontmatter を確かめるテストがあります。使い捨ての git リポジトリを作り、わざとズルや変異を入れて、スキルのコマンドが期待どおりに動くかを見ます。
+
+```bash
+npm ci --prefix tests   # 初回だけ（YAML のパーサを入れる）
+bash tests/run.sh
+```
+
+必要なものは bash、git、Node.js です。GitHub Actions で、プッシュと PR のたびに Ubuntu と macOS で実行しています。
+
+テストが確かめるのはコマンドの動作と文面の一部で、エージェントがスキルにどう従うかまでは確かめません。
+
 ## ライセンス
 
 [MIT](LICENSE)

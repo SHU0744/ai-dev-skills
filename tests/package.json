@@ -1,0 +1,8 @@
+{
+  "name": "ai-dev-skills-tests",
+  "private": true,
+  "description": "Test dependencies for the skill checks",
+  "devDependencies": {
+    "js-yaml": "^4.1.0"
+  }
+}
