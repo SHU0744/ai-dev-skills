@@ -33,7 +33,7 @@ Say in the report which one you used. The author rereading within the same conve
    - **Findings caused by something the spec does not say** (e.g. no upper limit for amounts) are not settled in the implementation on your own. Hand them to the human as a `spec issue (仕様の課題)`.
    - **Findings whose fix involves a business decision** (e.g. remove a discount code or change its value) — report how you fixed it and ask the human to confirm.
 5. **Fix and verify.** For each fix, add a test or check that reproduces the finding.
-6. **Review again if needed.** After fixing critical findings, repeat from step 2 with the new diff. **At most three rounds.** The first review counts as round 1. If critical findings remain after round 3, stop and hand the decision to a human. If you fix minor findings after round 3, report those fixes as not re-reviewed.
+6. **Review again if needed.** After fixing critical findings, repeat from step 2 with the new diff. **At most three rounds.** The first review counts as round 1. If critical findings remain after round 3, stop and hand the decision to a human. If you fix minor findings after round 3, report those fixes as not re-reviewed. When a round leaves only minor findings, no further round is needed: fix or reject them and report the fixes as not re-reviewed.
 7. **Report in the format at the end.**
 
 ## Commands
@@ -56,7 +56,7 @@ make_review_package() {
 # Review request (レビュー依頼)
 
 You did not write this change. Review the "Diff" below against the "Spec" below.
-Write your answer in the same language as the spec.
+Write your answer in the language of the spec's body text (the headings are bilingual, so do not go by them).
 
 ## What to check
 1. For each item under Safety (安全性), Liveness (活性), and Invariants (不変条件) in the spec, does the diff satisfy it? Answer satisfied / violated / cannot tell for every item.
@@ -99,6 +99,7 @@ make_review_package SPEC.md
 
 - If the diff is too large to hand over, split it by `RANGE` or by path and review in several passes. Say so in the report.
 - `$REVIEW_FILE` is a temporary working file. Delete it when done.
+- If every command runs in a fresh shell, `$REVIEW_FILE` and the functions are lost between calls. Set `REVIEW_FILE` to the path printed by `make_review_package` (`REVIEW_FILE=<path>`) before the next command, or run the definition, the package step, and the reviewer call in one run.
 - How to call another model depends on your environment: a local CLI, another chat window, or another session all work. A CLI example (OpenAI's Codex CLI: read-only, no saved session, final answer written next to `$REVIEW_FILE`):
 
 ```bash

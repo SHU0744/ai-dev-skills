@@ -30,7 +30,7 @@
    - **仕様に書かれていないことが原因の指摘**（金額の上限が決まっていない、など）は、実装で勝手に決めない。`spec issue (仕様の課題)` として、人間に渡す。
    - **直し方が、事業上の判断を含む指摘**（割引コードを消すのか値を変えるのか、など）は、どう直したかを報告に書き、人間の確認を求める。
 5. **対応した指摘を直し、確かめる。** 直したら、その指摘を再現するテストか確認を行う。
-6. **必要なら、もう一度レビューに出す。** 重大な指摘を直した場合は、新しい差分で手順 2 から繰り返す。**往復は最大3回まで。** 初回のレビューを 1 回目と数える。3回目でも重大な指摘が残るなら、止めて人間に判断を渡す。3回目の後に軽微な指摘を直した場合は、その修正を「再レビューしていない」と報告に書く。
+6. **必要なら、もう一度レビューに出す。** 重大な指摘を直した場合は、新しい差分で手順 2 から繰り返す。**往復は最大3回まで。** 初回のレビューを 1 回目と数える。3回目でも重大な指摘が残るなら、止めて人間に判断を渡す。3回目の後に軽微な指摘を直した場合は、その修正を「再レビューしていない」と報告に書く。軽微な指摘だけが残った回の後は、もう一度レビューに出さなくてよい。対応か却下を決め、直したものは「再レビューしていない」と書く。
 7. **結果を、末尾の形式で報告する。**
 
 ## コマンド
@@ -53,7 +53,7 @@ make_review_package() {
 # Review request (レビュー依頼)
 
 You did not write this change. Review the "Diff" below against the "Spec" below.
-Write your answer in the same language as the spec.
+Write your answer in the language of the spec's body text (the headings are bilingual, so do not go by them).
 
 ## What to check
 1. For each item under Safety (安全性), Liveness (活性), and Invariants (不変条件) in the spec, does the diff satisfy it? Answer satisfied / violated / cannot tell for every item.
@@ -96,6 +96,7 @@ make_review_package SPEC.md
 
 - 差分が大きすぎてレビュアーに渡せないときは、`RANGE` やパスで分けて、複数回に分ける。分けたことを報告に書く。
 - `$REVIEW_FILE` は確認用の一時ファイル。終わったら消してよい。
+- コマンドを別々のシェルで実行する環境では、`$REVIEW_FILE` と関数が引き継がれない。`make_review_package` が表示したパスを、次のコマンドの前に `REVIEW_FILE=<パス>` と設定するか、関数の定義、依頼ファイルの作成、レビュアーの呼び出しを1回の実行にまとめる。
 - 別のモデルを呼ぶ方法は、環境によって違う。手元の CLI、別のチャット画面、別のセッションのどれでもよい。CLI の例（OpenAI の Codex CLI。読み取り専用で、会話を保存せず、最後の返答を `$REVIEW_FILE` と同じ一時ディレクトリに書く）:
 
 ```bash

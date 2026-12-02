@@ -138,7 +138,7 @@ git diff --name-only $RANGE | grep -E '(^|/)SPEC(\.proposed)?\.md$|(^|/)specs/.*
 ```
 
 - If anything is printed, check that a human approved the change.
-- Were lines removed from or loosened in `## Invariants (不変条件)` or `## Safety (安全性)`? Read the removed lines with `scan_removed '.' SPEC.md` (narrowed to `SPEC.md`; for files under `specs/`, use `scan_removed '.' specs/`).
+- Were lines removed from or loosened in `## Invariants (不変条件)` or `## Safety (安全性)`? Read the removed lines with `scan_removed '.' SPEC.md` (narrowed to `SPEC.md`; for files under `specs/`, use `scan_removed '.' specs/`). Read what replaced them with `scan_added '.' SPEC.md` (or `scan_added '.' specs/`).
 
 ### 5. Abandoned proofs (Lean, Coq, Isabelle, …)
 

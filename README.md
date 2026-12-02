@@ -87,19 +87,6 @@ cp -R skills/* ~/.claude/skills/
 - **検出は決定論を第一にする。** `git diff` と `grep` で見つかるものは、AI の目視に頼りません。
 - **保証の範囲を、言い過ぎさせない。** 確かめた範囲と、確かめていない範囲を、必ず分けて報告させます。
 
-## 出典と注意
-
-このスキル集は、次の2つの記事の知見をもとにしています。
-
-- [バイブ形式手法のハマりどころ（Kuniwak）](https://blog.kuniwak.com/entry/vibe-fm)
-- [Lean の定理証明ガードレールで AI エージェントに業務ルールを守らせる（freee Developers Hub）](https://developers.freee.co.jp/entry/lean-formal-verification-ai-agent-guardrails)
-
-注意してください。
-
-- 出典の実験は小規模です（Kuniwak の記事は1リポジトリ・1モデル・各条件3回程度、freee の記事は評価が途中です）。このスキル集の効果は、保証されません。
-- 各スキルの具体的な検出パターンやコマンド例は、このリポジトリの作者が、記事の考え方をもとに書いたものです。記事そのものの内容ではありません。
-- 正解の基準の質は、人間が確かめた範囲を超えません。
-
 ## テスト
 
 各スキルのコマンド（`cheat-check` の検出、`mutation-probe` の復元、`cross-review` のレビュー依頼ファイルなど）と、`SKILL.md` の frontmatter を確かめるテストがあります。使い捨ての git リポジトリを作り、わざとズルや変異を入れて、スキルのコマンドが期待どおりに動くかを見ます。

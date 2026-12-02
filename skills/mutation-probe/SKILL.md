@@ -19,8 +19,8 @@ Running it everywhere takes a long time. Limit it to the high-stakes logic.
 
 1. **Pick the target and a limit.** Choose the file and function. Set a number of mutants (about 5–10) or a time limit. When you hit the limit, stop and leave the rest untried.
 2. **Save the current state and check the baseline passes.** Run `snapshot` and `baseline` below. If the baseline fails, every mutant looks "killed". Fix it before trying mutants.
-3. **Try mutants one at a time.** Change exactly one place each time. Back up the file with `begin`, edit it, then run `probe`. `probe` records the result and restores the backed-up file. When done, check with `verify_restored`.
-4. **Deal with survivors.** Either add a test that kills the mutant, or report it as unverified scope. Record which you did.
+3. **Try mutants one at a time.** Change exactly one place each time. Back up the file with `begin`, edit it, then run `probe`. `probe` records the result and restores the backed-up file. Before `probe`, check the mutant still parses or compiles (e.g. `node --check file.js`, `python -m py_compile file.py`, `go vet ./...`); `probe` cannot tell a syntax error from a failing test and would record it as killed. If unsure, read `$PROBE_DIR/last.out` after a `killed (検出)` result. When done, check with `verify_restored`.
+4. **Deal with survivors.** Either add a test that kills the mutant, or report it as unverified scope. Record which you did. Adding tests changes the working tree, so take a new snapshot (`snapshot`) after adding them and before probing the survivors again.
 5. **Report in the format at the end.**
 
 ## Making mutants

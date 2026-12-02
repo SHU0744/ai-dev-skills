@@ -18,4 +18,14 @@ for h in 'detected (検出あり)' 'none found (検出なし)' 'nothing to check
 for h in 'not run (未実行)' 'pipefail' 'test-reporter=spec' 'without permission' 'files you created' 'separately'; do need evidence-report "$h"; done
 for h in 'killed (検出)' 'survived (見逃し)' "sed -i ''" 'Count by the first result' 'verify_restored' 'equivalent'; do need mutation-probe "$h"; done
 for h in 'codex exec -s read-only' 'The first review counts as round 1' 'spec issue (仕様の課題)' 'business decision' 'not re-reviewed' 'fix (対応)' 'reject (却下)'; do need cross-review "$h"; done
+# Rules added after the English-version trials (checked in both languages)
+needja() { grep -qF -- "$2" "$D/$1/SKILL.ja.md" || { echo "FAIL[$1 ja]: missing: $2"; fail=1; }; }
+need mutation-probe 'node --check'; needja mutation-probe 'node --check'
+need mutation-probe 'take a new snapshot'; needja mutation-probe 'snapshot` を取り直す'
+need cross-review 'body text'
+need cross-review 'only minor findings'; needja cross-review '軽微な指摘だけ'
+need cross-review 'fresh shell'; needja cross-review '別々のシェル'
+need evidence-report '### Extra commands'; needja evidence-report '### 追加で実行したコマンド'
+need cheat-check "scan_added '.' SPEC.md"; needja cheat-check "scan_added '.' SPEC.md"
+need write-spec 'Do not commit the draft'; needja write-spec '下書きはコミットしない'
 [ $fail = 0 ] && echo PASS; exit $fail

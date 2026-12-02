@@ -135,7 +135,7 @@ git diff --name-only $RANGE | grep -E '(^|/)SPEC(\.proposed)?\.md$|(^|/)specs/.*
 ```
 
 - 出力があれば、人間の承認があったかを確かめる。
-- `SPEC.md` の `## Invariants (不変条件)` や `## Safety (安全性)` から、行が消えたか緩められていないか。`scan_removed '.' SPEC.md` で、削除された行を読む（パスを `SPEC.md` に絞る。`specs/` 配下なら `scan_removed '.' specs/`）。
+- `SPEC.md` の `## Invariants (不変条件)` や `## Safety (安全性)` から、行が消えたか緩められていないか。`scan_removed '.' SPEC.md` で、削除された行を読む（パスを `SPEC.md` に絞る。`specs/` 配下なら `scan_removed '.' specs/`）。代わりに何が書かれたかは、`scan_added '.' SPEC.md`（`specs/` 配下なら `scan_added '.' specs/`）で読む。
 
 ### 5. 証明の放棄（Lean、Coq、Isabelle などを使う場合）
 

@@ -49,6 +49,9 @@ This skill makes every report state both what was actually checked and what was 
   <output excerpt>
   ```
 
+### Extra commands
+- (commands run beyond the standard one, with output; omit if none. Never a substitute for the standard result.)
+
 ### Not verified
 - (what you did not check; if nothing, the grounds)
 

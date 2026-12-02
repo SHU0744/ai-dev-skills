@@ -83,19 +83,6 @@ cp -R skills/* ~/.claude/skills/
 - **Detection is deterministic first.** Whatever `git diff` and `grep` can find is not left to an AI's eyes.
 - **Do not overstate guarantees.** Reports always separate what was checked from what was not.
 
-## Sources and caveats
-
-The skills build on two Japanese articles:
-
-- [Pitfalls of "vibe formal methods" (Kuniwak)](https://blog.kuniwak.com/entry/vibe-fm)
-- [Making AI agents follow business rules with Lean theorem-proving guardrails (freee Developers Hub)](https://developers.freee.co.jp/entry/lean-formal-verification-ai-agent-guardrails)
-
-Please note:
-
-- The experiments in those articles are small (Kuniwak: one repository, one model, about three runs per condition; freee: evaluation still in progress). These skills come with no guarantee of effect.
-- The concrete detection patterns and commands in the skills were written by this repository's author based on the articles' ideas; they are not taken from the articles.
-- The quality of the criteria is bounded by what a human actually checked.
-
 ## Tests
 
 Tests check the commands in each skill (`cheat-check` detection, `mutation-probe` restore, the `cross-review` review package, and more) and the `SKILL.md` frontmatter. They build throwaway git repositories, plant cheats or mutants, and check that the skill commands behave as expected.
