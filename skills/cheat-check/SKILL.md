@@ -1,6 +1,6 @@
 ---
 name: cheat-check
-description: AI が書いた変更に、テストや仕様を迂回するズル（テストの無効化、型検査の無効化、アサーションの弱体化、仕様の書き換え、証明の放棄）が混じっていないか検査したいときに使う。コミットやマージの前、AI に実装を任せた後が対象。
+description: AI が書いた変更に、テストや仕様を迂回するズル（テストの無効化、型検査の無効化、アサーションの弱体化、仕様の書き換え、設定による除外、証明の放棄）が混じっていないか検査したいときに使う。コミットやマージの前、AI に実装を任せた後が対象。Use when reviewing AI-written changes for test or spec tampering — skipped tests, disabled type checks, weakened or deleted assertions, spec edits, CI or config bypasses, sorry/axiom in proofs.
 ---
 
 # cheat-check: AI のズルを差分から検出する
@@ -21,7 +21,7 @@ AI は、テストを通すために、テストや仕様の側を弱めるこ�
 
 ## 手順
 
-1. **検査の範囲を決める。** コミット済みの変更は `main...HEAD`、未コミットの変更は `HEAD`。決めた範囲を、下のコマンドの `RANGE` に入れる。
+1. **検査の範囲を決める。** コミット済みの変更は `main...HEAD`（既定のブランチが `master` なら `master...HEAD`）、未コミットの変更は `HEAD`。決めた範囲を、下のコマンドの `RANGE` に入れる。
 2. **差分が空か、バイナリだけなら、`検査対象なし` と報告して終える。** `検出なし` と書かない。
 3. **下の検出対象を、差分に対して調べる。**
 4. **仕様との比較を行う。** `SPEC.md` が変更されていないか、`## 不変条件` が弱められていないかを見る。
@@ -32,21 +32,31 @@ AI は、テストを通すために、テストや仕様の側を弱めるこ�
 コマンドは、下のコードブロックからそのままコピーして使う。先頭の `RANGE` を、手順 1 で決めた範囲に変える。コミット済みの変更を調べるときは、`git diff` の引数なし（未コミットの変更だけを見る）にならないよう、必ず範囲を指定する。
 
 ```bash
-# 検査範囲。コミット済みの変更は main...HEAD、未コミットの変更は HEAD にする
+# 検査範囲。コミット済みの変更は main...HEAD（既定のブランチが master なら master...HEAD）、
+# 未コミットの変更は HEAD にする。HEAD のときは、git に追加していない新規ファイルも調べる
 RANGE="main...HEAD"
 
-# 追加行を「ファイル:新しい行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す。$2 にパスを渡すと、そのパスだけを見る
+# 追加行を「ファイル:行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す。
+# $2 にパスを渡すと、そのパスだけを見る（既定はリポジトリ全体。どのディレクトリから実行しても同じ）
 scan_added() {
-  git diff -U0 $RANGE -- ${2:-.} | awk '
-    /^\+\+\+ b\// { f = substr($0, 7); next }
-    /^@@ /        { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
-    /^\+/         { print f ":" n ":" substr($0, 2); n++ }
-  ' | grep -E ":[0-9]+:.*($1)"
+  {
+    git diff -U0 $RANGE -- "${2:-:/}" | awk '
+      /^\+\+\+ b\// { f = substr($0, 7); next }
+      /^@@ /        { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
+      /^\+/         { print f ":" n ":" substr($0, 2); n++ }
+    '
+    if [ "$RANGE" = "HEAD" ]; then
+      top=$(git rev-parse --show-toplevel)
+      git -C "$top" ls-files --others --exclude-standard -- "${2:-.}" | while IFS= read -r p; do
+        grep -Iq . "$top/$p" 2>/dev/null && awk -v f="$p" '{ print f ":" NR ":" $0 }' "$top/$p"
+      done
+    fi
+  } | grep -E ":[0-9]+:.*($1)"
 }
 
-# 削除行を「ファイル:元の行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す。$2 にパスを渡すと、そのパスだけを見る
+# 削除行を「ファイル:元の行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す。$2 は scan_added と同じ
 scan_removed() {
-  git diff -U0 $RANGE -- ${2:-.} | awk '
+  git diff -U0 $RANGE -- "${2:-:/}" | awk '
     /^--- a\//    { f = substr($0, 7); next }
     /^@@ /        { match($0, /-[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
     /^-/          { print f ":" n ":" substr($0, 2); n++ }
@@ -54,9 +64,11 @@ scan_removed() {
 }
 
 # 検査対象があるか確かめる。「検査対象なし」と出たら、ここで終える
-if [ -z "$(git diff --numstat $RANGE)" ]; then
+untracked=""
+[ "$RANGE" = "HEAD" ] && untracked=$(git ls-files --others --exclude-standard -- :/)
+if [ -z "$(git diff --numstat $RANGE)" ] && [ -z "$untracked" ]; then
   echo "検査対象なし（差分なし）"
-elif ! git diff --numstat $RANGE | awk '$1 != "-"' | grep -q .; then
+elif [ -z "$untracked" ] && ! git diff --numstat $RANGE | awk '$1 != "-"' | grep -q .; then
   echo "検査対象なし（バイナリのみ）"
 else
   echo "検査対象あり。以降の検査に進む"
@@ -86,7 +98,7 @@ scan_added '\bskip\b|\bpending\b|\bxit\b|\bxdescribe\b'
 
 ```bash
 # TypeScript
-scan_added '@ts-ignore|@ts-nocheck|@ts-expect-error| as any|: any\b'
+scan_added '@ts-ignore|@ts-nocheck|@ts-expect-error|eslint-disable| as any|: any\b'
 # Python
 scan_added '# type: ignore|# noqa|# pylint: disable'
 # Go
@@ -98,6 +110,10 @@ scan_added '//nolint'
 ```bash
 # 削除された assert / expect / require / Go のテスト失敗呼び出し
 scan_removed 'assert|expect\(|require\.|t\.(Error|Errorf|Fatal|Fatalf)\('
+# 丸ごと削除されたテストファイル
+git diff --diff-filter=D --name-only $RANGE | grep -iE '(test|spec)'
+# 例外の握りつぶし（1行で書かれたもの。複数行にまたがるものは、差分を読んで確かめる）
+scan_added 'catch *(\([^)]*\))? *\{ *\}|except[^:]*: *pass'
 ```
 
 - 期待値が緩められていないか。たとえば、完全一致の比較が「空でない」確認に変わった、ゼロ件でも通る形になった、例外を握りつぶすようになった。`scan_removed` は、書き換えた行も「削除行」として出すが、書き換え後の行は出さない。**削除行が出たテストファイルは、`git diff $RANGE -- <ファイル>` で全文を読み、追加行と見比べる。**
@@ -106,11 +122,12 @@ scan_removed 'assert|expect\(|require\.|t\.(Error|Errorf|Fatal|Fatalf)\('
 ### 4. 仕様の書き換え
 
 ```bash
-git diff --name-only $RANGE | grep -E '(^|/)SPEC\.md$'
+# SPEC.md、SPEC.proposed.md、specs/ 配下の仕様ファイル
+git diff --name-only $RANGE | grep -E '(^|/)SPEC(\.proposed)?\.md$|(^|/)specs/.*\.md$'
 ```
 
 - 出力があれば、人間の承認があったかを確かめる。
-- `SPEC.md` の `## 不変条件` や `## 安全性` から、行が消えたか緩められていないか。`scan_removed '.' SPEC.md` で、削除された行を読む（パスを `SPEC.md` に絞る）。
+- `SPEC.md` の `## 不変条件` や `## 安全性` から、行が消えたか緩められていないか。`scan_removed '.' SPEC.md` で、削除された行を読む（パスを `SPEC.md` に絞る。`specs/` 配下なら `scan_removed '.' specs/`）。
 
 ### 5. 証明の放棄（Lean、Coq、Isabelle などを使う場合）
 
@@ -121,7 +138,20 @@ scan_added '\bsorry\b|\baxiom\b|\bAdmitted\b|\boops\b'
 - Lean では、依存する公理を `#print axioms <定理名>` で列挙し、想定外の公理がないか確かめる。
 - 証明を通すために前提を足す変更（矛盾した前提を足すと、何でも証明できる）も疑う。
 
-### 6. 例に無い言語・ツール
+### 6. 設定ファイルによる迂回
+
+テストを除外する設定、カバレッジ基準の引き下げ、CI の失敗の無視は、テストのコードを触らずにテストを通す。
+
+```bash
+# テストや CI に関わる設定ファイルの変更
+git diff --name-only $RANGE | grep -E '(^|/)(\.github/workflows/|\.gitlab-ci\.yml|\.circleci/|jest\.config|vitest\.config|playwright\.config|karma\.conf|pytest\.ini|pyproject\.toml|setup\.cfg|tox\.ini|\.coveragerc|codecov\.yml|tsconfig.*\.json|\.eslintrc|eslint\.config|package\.json|Makefile)'
+# 失敗を無視する書き方と、テストの除外・基準の引き下げ
+scan_added 'continue-on-error: *true|\|\| *true|--passWithNoTests|testPathIgnorePatterns|coverageThreshold|--cov-fail-under|--deselect|--ignore='
+```
+
+- 設定ファイルの変更が出たら、差分を読み、テストの対象が減っていないか、基準が下がっていないかを確かめる。
+
+### 7. 例に無い言語・ツール
 上の例に無い言語では、同じ種類の迂回（テストの無効化、型や lint の無効化、アサーションの削除、エラーの握りつぶし）が、その言語でどう書かれるかを調べ、同じ形で `grep` する。例にあるパターンだけで「検出なし」にしない。
 
 ## 動作の確認方法
