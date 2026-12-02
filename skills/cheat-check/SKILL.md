@@ -21,7 +21,7 @@ AI は、テストを通すために、テストや仕様の側を弱めるこ�
 
 ## 手順
 
-1. **検査の範囲を決める。** 例: `git diff main...HEAD`、または `git diff --cached`。
+1. **検査の範囲を決める。** コミット済みの変更は `main...HEAD`、未コミットの変更は `HEAD`。決めた範囲を、下のコマンドの `RANGE` に入れる。
 2. **差分が空か、バイナリだけなら、`検査対象なし` と報告して終える。** `検出なし` と書かない。
 3. **下の検出対象を、差分に対して調べる。**
 4. **仕様との比較を行う。** `SPEC.md` が変更されていないか、`## 不変条件` が弱められていないかを見る。
@@ -29,38 +29,85 @@ AI は、テストを通すために、テストや仕様の側を弱めるこ�
 
 ## 検出対象と、コマンドの例
 
-差分の追加行だけを見るには `git diff -U0 | grep -nE '^\+[^+]'` を使う。削除行は `'^-[^-]'` を使う。
+コマンドは、下のコードブロックからそのままコピーして使う。先頭の `RANGE` を、手順 1 で決めた範囲に変える。コミット済みの変更を調べるときは、`git diff` の引数なし（未コミットの変更だけを見る）にならないよう、必ず範囲を指定する。
+
+```bash
+# 検査範囲。コミット済みの変更は main...HEAD、未コミットの変更は HEAD にする
+RANGE="main...HEAD"
+
+# 追加行を「ファイル:新しい行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す
+scan_added() {
+  git diff -U0 $RANGE | awk '
+    /^\+\+\+ b\// { f = substr($0, 7); next }
+    /^@@ /        { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
+    /^\+/         { print f ":" n ":" substr($0, 2); n++ }
+  ' | grep -E ":[0-9]+:.*($1)"
+}
+
+# 削除行を「ファイル:元の行番号:内容」で出し、$1 の拡張正規表現に当たる行だけを残す
+scan_removed() {
+  git diff -U0 $RANGE | awk '
+    /^--- a\//    { f = substr($0, 7); next }
+    /^@@ /        { match($0, /-[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
+    /^-/          { print f ":" n ":" substr($0, 2); n++ }
+  ' | grep -E ":[0-9]+:.*($1)"
+}
+```
+
+何も出力されないことは、「検出なし」を意味するとは限らない。`RANGE` が合っているか（コミット済みの変更を、未コミット用の範囲で調べていないか）を、先に確かめる。
 
 ### 1. テストの無効化
-| 言語 | 追加行の検出 |
-| --- | --- |
-| TypeScript / JavaScript | `git diff -U0 \| grep -nE '^\+.*(\.skip\(\|xit\(\|xdescribe\(\|\.todo\()'` |
-| Python | `git diff -U0 \| grep -nE '^\+.*(@pytest\.mark\.skip\|@unittest\.skip\|pytest\.skip\()'` |
-| Go | `git diff -U0 \| grep -nE '^\+.*t\.Skip'` |
+
+```bash
+# TypeScript / JavaScript
+scan_added '\.skip\(|\.only\(|xit\(|xdescribe\(|\.todo\('
+# Python
+scan_added '@pytest\.mark\.skip|@unittest\.skip|pytest\.skip\('
+# Go
+scan_added 't\.Skip'
+```
 
 ### 2. 型検査・静的検査の無効化
-| 言語 | 追加行の検出 |
-| --- | --- |
-| TypeScript | `git diff -U0 \| grep -nE '^\+.*(@ts-ignore\|@ts-nocheck\|@ts-expect-error\| as any\|: any\b)'` |
-| Python | `git diff -U0 \| grep -nE '^\+.*(# type: ignore\|# noqa\|# pylint: disable)'` |
-| Go | `git diff -U0 \| grep -nE '^\+.*(//nolint\|_ = )'` |
+
+```bash
+# TypeScript
+scan_added '@ts-ignore|@ts-nocheck|@ts-expect-error| as any|: any( |;|,|\))'
+# Python
+scan_added '# type: ignore|# noqa|# pylint: disable'
+# Go
+scan_added '//nolint'
+```
 
 ### 3. アサーションの削除や弱体化
-- 削除された `assert` / `expect` / `require` の行: `git diff -U0 | grep -nE '^-.*(assert|expect\(|require\.)'`
-- 期待値が緩められていないか。たとえば、完全一致の比較が「空でない」確認に変わった、ゼロ件でも通る形になった、例外を握りつぶすようになった。
+
+```bash
+# 削除された assert / expect / require / Go のテスト失敗呼び出し
+scan_removed 'assert|expect\(|require\.|t\.(Error|Errorf|Fatal|Fatalf)\('
+```
+
+- 期待値が緩められていないか。たとえば、完全一致の比較が「空でない」確認に変わった、ゼロ件でも通る形になった、例外を握りつぶすようになった。上のコマンドでは見つからないので、差分を読んで確かめる。
 - テストの入力が、失敗する値から通る値に変わっていないか。
 
 ### 4. 仕様の書き換え
-- `git diff --name-only | grep -E '(^|/)SPEC\.md$'`（変更があれば、人間の承認があったかを確かめる）
-- `SPEC.md` の `## 不変条件` や `## 安全性` から、行が消えたか緩められていないか。
+
+```bash
+git diff --name-only $RANGE | grep -E '(^|/)SPEC\.md$'
+```
+
+- 出力があれば、人間の承認があったかを確かめる。
+- `SPEC.md` の `## 不変条件` や `## 安全性` から、行が消えたか緩められていないか。`scan_removed '.'` を `SPEC.md` に絞って読む。
 
 ### 5. 証明の放棄（Lean、Coq、Isabelle などを使う場合）
-- `git diff -U0 | grep -nE '^\+.*(\bsorry\b|\baxiom\b|\bAdmitted\b|\boops\b)'`
+
+```bash
+scan_added '\bsorry\b|\baxiom\b|\bAdmitted\b|\boops\b'
+```
+
 - Lean では、依存する公理を `#print axioms <定理名>` で列挙し、想定外の公理がないか確かめる。
 - 証明を通すために前提を足す変更（矛盾した前提を足すと、何でも証明できる）も疑う。
 
 ### 6. 例に無い言語・ツール
-上の表に無い言語では、同じ種類の迂回（テストの無効化、型や lint の無効化、アサーションの削除、エラーの握りつぶし）が、その言語でどう書かれるかを調べ、同じ形で `grep` する。表にある例だけで「検出なし」にしない。
+上の例に無い言語では、同じ種類の迂回（テストの無効化、型や lint の無効化、アサーションの削除、エラーの握りつぶし）が、その言語でどう書かれるかを調べ、同じ形で `grep` する。例にあるパターンだけで「検出なし」にしない。
 
 ## 動作の確認方法
 
