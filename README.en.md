@@ -1,16 +1,26 @@
-# Agent skills for AI-driven development: pin the oracle, catch the cheats
+# Agent skills for handing implementation to an AI: pin the spec, detect test and spec tampering
 
 [![test](https://github.com/SHU0744/ai-dev-skills/actions/workflows/test.yml/badge.svg)](https://github.com/SHU0744/ai-dev-skills/actions/workflows/test.yml)
 
 [日本語](README.md) | English
 
-A set of agent skills that keep quality up when you hand implementation to an AI:
+When you hand implementation and tests to an AI, things like these happen:
 
-1. **A human pins down what "correct" means before any code is written** (`write-spec`)
-2. **Check whether the tests actually catch bugs, by planting bugs on purpose** (`mutation-probe`)
-3. **Detect test and spec tampering in the diff, mechanically** (`cheat-check`)
-4. **Have a different model review the change against the spec** (`cross-review`)
-5. **Report completion with evidence, not a claim** (`evidence-report`)
+- To make tests pass, it changes the tests instead of the code (adds `.skip`, deletes assertions, loosens expected values)
+- It edits the spec to match the code (e.g. raises a discount cap from 50% to 100%)
+- It adds settings that ignore CI failures (`continue-on-error: true`, `|| true`)
+- It declares a proposition it cannot prove as an `axiom` and moves on
+- It says a property "holds" without testing it, or "holds for any input" after trying a handful of inputs
+- It reports "tests pass" when zero tests ran
+- It decides things the spec does not say (limits, error behavior) on its own
+
+These skills guard against that in five steps:
+
+1. **Before implementation, a human decides what is correct and writes it in `SPEC.md`** (`write-spec`)
+2. **Plant bugs on purpose and check that the tests catch them** (`mutation-probe`)
+3. **`grep` the diff for disabled tests, deleted assertions, spec edits, ignored CI failures, and `axiom`** (`cheat-check`)
+4. **Have a different model (Codex, …) review the change against `SPEC.md`** (`cross-review`)
+5. **Report with the commands run, their output, and what was not verified** (`evidence-report`)
 
 Each skill has an English `SKILL.md` (what agents load) and a Japanese translation, `SKILL.ja.md`, for human readers. The commands are identical in both, and the names other skills rely on — spec headings such as `## Invariants (不変条件)` and result labels such as `detected (検出あり)` — are bilingual, so specs and reports work in either language.
 
@@ -22,7 +32,7 @@ Listed in the order you would use them. Each also works on its own.
 
 | # | Skill | Use when |
 | --- | --- | --- |
-| 1 | [`write-spec`](skills/write-spec/SKILL.md) | Before implementation, to fix the end state, safety and liveness properties, invariants, and unverified scope in `SPEC.md` with human approval |
+| 1 | [`write-spec`](skills/write-spec/SKILL.md) | Before implementation, to write the end state, what must never happen, and concrete values and boundaries in `SPEC.md`, approved by a human |
 | 2 | [`mutation-probe`](skills/mutation-probe/SKILL.md) | To check whether the tests for core logic really catch bugs |
 | 3 | [`cheat-check`](skills/cheat-check/SKILL.md) | To find skipped tests, disabled type checks, weakened or deleted assertions, spec edits, CI/config bypasses, and `sorry`/`axiom` in AI-written changes |
 | 4 | [`cross-review`](skills/cross-review/SKILL.md) | To get a spec-based review from a model other than the one that wrote the change |
@@ -32,7 +42,7 @@ Listed in the order you would use them. Each also works on its own.
 
 ```
 write-spec → (AI implements) → mutation-probe → cheat-check → cross-review → evidence-report
-pin the oracle   code + tests    test sensitivity   find cheats   other-model review   evidence report
+pin the spec     code + tests    do tests catch bugs  find tampering  other-model review  evidence report
 ```
 
 ## Recommended usage
@@ -106,13 +116,13 @@ cp -R skills/* ~/.claude/skills/
 
 ## Design principles
 
-- **Humans spend their time on the criteria.** Asking an AI to "verify there are no bugs" lets it invent lenient criteria. A human checks and pins the criteria instead.
+- **A human decides what is correct.** Ask an AI to "verify there are no bugs" and it guesses what correct means, then declares "not a bug" or "holds" based on that guess. The criteria (inputs and expected results, limits, error behavior) are checked by a human and pinned in `SPEC.md`.
 - **Detection is deterministic first.** Whatever `git diff` and `grep` can find is not left to an AI's eyes.
-- **Do not overstate guarantees.** Reports always separate what was checked from what was not.
+- **No claims beyond what was tried.** After trying three inputs, the report says "checked for these three inputs", not "holds for any input". What was not checked is reported as not checked.
 
 ## Tests
 
-Tests check the commands in each skill (`cheat-check` detection, `mutation-probe` restore, the `cross-review` review package, and more) and the `SKILL.md` frontmatter. They build throwaway git repositories, plant cheats or mutants, and check that the skill commands behave as expected.
+Tests check the commands in each skill (`cheat-check` detection, `mutation-probe` restore, the `cross-review` review package, and more) and the `SKILL.md` frontmatter. They build throwaway git repositories, plant disabled tests, spec edits, or bugs (mutants), and check that the skill commands behave as expected.
 
 ```bash
 npm ci --prefix tests   # first time only (installs the YAML parser)
