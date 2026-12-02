@@ -28,4 +28,8 @@ need cross-review 'fresh shell'; needja cross-review '別々のシェル'
 need evidence-report '### Extra commands'; needja evidence-report '### 追加で実行したコマンド'
 need cheat-check "scan_added '.' SPEC.md"; needja cheat-check "scan_added '.' SPEC.md"
 need write-spec 'Do not commit the draft'; needja write-spec '下書きはコミットしない'
+# Rules added after the real-project trial
+need mutation-probe 'CHECK_CMD'; needja mutation-probe 'CHECK_CMD'
+need mutation-probe 'excluded (除外)'; needja mutation-probe 'excluded (除外)'
+need cross-review 'pre-existing (既存)'; needja cross-review 'pre-existing (既存)'
 [ $fail = 0 ] && echo PASS; exit $fail

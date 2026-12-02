@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Improvements from using the skills on a real project:
+
+- `mutation-probe`: new `mutate <file> '<text>' '<replacement>' '<description>'` helper. One call backs up the file, replaces exactly one occurrence, runs the optional `CHECK_CMD` (parse or compile check), runs the tests, records the result, and restores the file. Mutants that fail `CHECK_CMD` are recorded as `excluded (除外)` instead of `killed`.
+- `cross-review`: the reviewer marks each finding as introduced by this diff or `pre-existing (既存)`; pre-existing findings are reported separately and do not block the change.
+
 ## v0.1.0 (2026-12-02)
 
 First release. Five agent skills in the `SKILL.md` format:

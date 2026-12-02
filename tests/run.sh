@@ -25,6 +25,7 @@ for v in "" ".ja"; do
   check "cheat-check-path-filter$tag"   bash "$here/cheat-check-path-filter.sh" "$(p cheat-check $v)"
   check "cheat-check-strict-mode$tag"   bash "$here/cheat-check-strict-mode.sh" "$(p cheat-check $v)"
   check "probe-and-review-basic$tag"    bash "$here/probe-and-review-basic.sh" "$(p mutation-probe $v)" "$(p cross-review $v)"
+  check "probe-and-review-helpers$tag"  bash "$here/probe-and-review-helpers.sh" "$(p mutation-probe $v)" "$(p cross-review $v)"
 done
 check skills-review-gaps.ja        bash "$here/skills-review-gaps.sh" "$(p cheat-check .ja)" "$(p evidence-report .ja)" "$(p write-spec .ja)"
 check skills-scope-and-prose.ja    bash "$here/skills-scope-and-prose.sh" "$(p cheat-check .ja)" "$(p evidence-report .ja)" "$(p write-spec .ja)"

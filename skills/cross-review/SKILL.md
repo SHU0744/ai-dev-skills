@@ -31,6 +31,7 @@ Say in the report which one you used. The author rereading within the same conve
 3. **Hand it to the other reviewer.** Pass the contents of `$REVIEW_FILE` as they are. Do not add the author's explanations or excuses — they pull the reviewer toward the author's view. Do not let the reviewer edit files.
 4. **Triage the findings.** For each finding, decide `fix (対応)` or `reject (却下)`. When rejecting, state which spec item shows it is not a problem. Never drop a finding silently.
    - **Findings caused by something the spec does not say** (e.g. no upper limit for amounts) are not settled in the implementation on your own. Hand them to the human as a `spec issue (仕様の課題)`.
+   - **Findings the reviewer marks `pre-existing (既存)`** (the behavior was there before this diff) are not blockers for this change. Report them separately; fix them here only if the fix is small and inside the spec, otherwise hand them to the human as a `spec issue (仕様の課題)` or a separate task.
    - **Findings whose fix involves a business decision** (e.g. remove a discount code or change its value) — report how you fixed it and ask the human to confirm.
 5. **Fix and verify.** For each fix, add a test or check that reproduces the finding.
 6. **Review again if needed.** After fixing critical findings, repeat from step 2 with the new diff. **At most three rounds.** The first review counts as round 1. If critical findings remain after round 3, stop and hand the decision to a human. If you fix minor findings after round 3, report those fixes as not re-reviewed. When a round leaves only minor findings, no further round is needed: fix or reject them and report the fixes as not re-reviewed.
@@ -71,6 +72,7 @@ Write your answer in the language of the spec's body text (the headings are bili
 For each finding, give:
 - Severity: critical (重大: spec violation, wrong data, permissions, or money) / important (重要: users are hurt) / minor (軽微)
 - Location: file and line
+- Origin: introduced by this diff, or pre-existing (既存: the behavior was there before the diff)
 - Basis: which spec item it violates, or say that the spec does not cover it
 - Failure scenario: what input or situation, and what happens
 
@@ -118,10 +120,11 @@ codex exec -s read-only --ephemeral -o "${REVIEW_FILE%.md}-result.txt" - < "$REV
 - Range: <RANGE>
 - Rounds: <N> (max 3)
 
-| Severity | Finding | Triage | Fix or reason for rejecting |
-| --- | --- | --- | --- |
-| critical (重大) | rate 80% is accepted (violates the invariant "0–50%") | fix (対応) | fixed the cap check, added test `rejects rate over 50` |
-| minor (軽微) | short variable name | reject (却下) | unrelated to the spec |
+| Severity | Finding | Origin | Triage | Fix or reason for rejecting |
+| --- | --- | --- | --- | --- |
+| critical (重大) | rate 80% is accepted (violates the invariant "0–50%") | this diff | fix (対応) | fixed the cap check, added test `rejects rate over 50` |
+| important (重要) | invalid input still consumes the rate limit | pre-existing (既存) | spec issue (仕様の課題) | handed to the human |
+| minor (軽微) | short variable name | this diff | reject (却下) | unrelated to the spec |
 
 ### Remaining findings
 - (findings not resolved in three rounds; ones that need a human decision)

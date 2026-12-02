@@ -28,6 +28,7 @@
 3. **別のレビュアーに渡す。** `$REVIEW_FILE` の中身をそのまま渡す。レビュアーには、ファイルを編集させない。書いた側の説明や言い訳は足さない。足すと、レビュアーがその見方に引っ張られる。
 4. **指摘を仕分ける。** 指摘ごとに、`fix (対応)` か `reject (却下)` を決める。却下するときは、仕様のどの項目に照らして問題でないかを書く。黙って捨てない。
    - **仕様に書かれていないことが原因の指摘**（金額の上限が決まっていない、など）は、実装で勝手に決めない。`spec issue (仕様の課題)` として、人間に渡す。
+   - **レビュアーが `pre-existing (既存)` とした指摘**（差分より前からある挙動）は、今回の変更を止める理由にしない。報告では分けて書く。小さく、仕様の範囲で直せるものだけここで直し、それ以外は `spec issue (仕様の課題)` として人間に渡すか、別の作業にする。
    - **直し方が、事業上の判断を含む指摘**（割引コードを消すのか値を変えるのか、など）は、どう直したかを報告に書き、人間の確認を求める。
 5. **対応した指摘を直し、確かめる。** 直したら、その指摘を再現するテストか確認を行う。
 6. **必要なら、もう一度レビューに出す。** 重大な指摘を直した場合は、新しい差分で手順 2 から繰り返す。**往復は最大3回まで。** 初回のレビューを 1 回目と数える。3回目でも重大な指摘が残るなら、止めて人間に判断を渡す。3回目の後に軽微な指摘を直した場合は、その修正を「再レビューしていない」と報告に書く。軽微な指摘だけが残った回の後は、もう一度レビューに出さなくてよい。対応か却下を決め、直したものは「再レビューしていない」と書く。
@@ -68,6 +69,7 @@ Write your answer in the language of the spec's body text (the headings are bili
 For each finding, give:
 - Severity: critical (重大: spec violation, wrong data, permissions, or money) / important (重要: users are hurt) / minor (軽微)
 - Location: file and line
+- Origin: introduced by this diff, or pre-existing (既存: the behavior was there before the diff)
 - Basis: which spec item it violates, or say that the spec does not cover it
 - Failure scenario: what input or situation, and what happens
 
@@ -115,10 +117,11 @@ codex exec -s read-only --ephemeral -o "${REVIEW_FILE%.md}-result.txt" - < "$REV
 - 差分の範囲: <RANGE>
 - 往復: <N> 回（上限 3 回）
 
-| 重大度 | 指摘 | 仕分け | 対応・却下の理由 |
-| --- | --- | --- | --- |
-| critical (重大) | 割引率 80% が通る（不変条件「0〜50%」違反） | fix (対応) | 上限チェックを修正し、テスト `rejects rate over 50` を追加 |
-| minor (軽微) | 変数名が短い | reject (却下) | 仕様と関係しない |
+| 重大度 | 指摘 | 由来 | 仕分け | 対応の内容、または却下の理由 |
+| --- | --- | --- | --- | --- |
+| critical (重大) | 割引率 80% が通る（不変条件「0〜50%」違反） | 今回の差分 | fix (対応) | 上限チェックを修正し、テスト `rejects rate over 50` を追加 |
+| important (重要) | 入力が不正でも回数を消費する | pre-existing (既存) | spec issue (仕様の課題) | 人間に判断を渡した |
+| minor (軽微) | 変数名が短い | 今回の差分 | reject (却下) | 仕様と関係しない |
 
 ### 残った指摘
 - （3回の往復で解決しなかった指摘。人間の判断が要るもの）

@@ -16,7 +16,7 @@
 
 1. **対象と上限を決める。** 対象のファイルと関数を決める。変異の数（目安は 5〜10 個）か、使ってよい時間の上限を決める。上限に達したら、残りは試さずに終える。
 2. **今の状態を控え、基準のテストが通ることを確かめる。** 下の `snapshot` と `baseline` を実行する。基準のテストが失敗していると、どの変異も「検出」に見えてしまう。失敗するなら、変異を試す前に直す。
-3. **変異を1つずつ試す。** 1回に1か所だけ書き換える。`begin` でファイルを控えてから書き換え、`probe` でテストを実行する。`probe` は結果を記録し、ファイルを控えた状態に戻す。`probe` の前に、変異を入れたファイルが構文として正しいかを確かめる（例: `node --check file.js`、`python -m py_compile file.py`、`go vet ./...`）。`probe` は、構文エラーとテストの失敗を区別できず、どちらも検出と記録する。迷ったら、`killed (検出)` の後に `$PROBE_DIR/last.out` を読む。全部試したら、`verify_restored` で元に戻ったことを確かめる。
+3. **変異を1つずつ試す。** 1回に1か所だけ書き換える。いちばん簡単なのは `mutate <ファイル> '<元の文字列>' '<置き換え後>' '<変異の説明>'`。ファイルを控え、置き換え、`CHECK_CMD` を実行し、テストを実行して結果を記録し、ファイルを元に戻すまでを1回で行う。`CHECK_CMD` には、構文や型の確認のコマンドを入れる（例: `node --check file.js`、`npx tsc --noEmit`、`python -m py_compile file.py`）。これに失敗した変異は `excluded (除外)` と記録する。テストの実行だけでは、構文エラーと本当の失敗を区別できないため。`mutate` で書けない書き換えは、`begin` でファイルを控えてから書き換え、`probe` でテストを実行する。この場合は、先に構文として正しいかを確かめ、迷ったら `killed (検出)` の後に `$PROBE_DIR/last.out` を読む。全部試したら、`verify_restored` で元に戻ったことを確かめる。
 4. **見逃された変異に対応する。** テストを足して検出できるようにするか、見逃しを「未検証の範囲」として報告する。どちらにしたかを記録する。テストを足すと作業ツリーが変わるので、足した後、生き残った変異を試し直す前に `snapshot` を取り直す。
 5. **結果を、末尾の形式で報告する。**
 
@@ -43,6 +43,9 @@
 ```bash
 # Test command. It must actually run the tests that cover the target logic.
 TEST_CMD="npm test"
+# Optional. A command that checks the code still parses or compiles (e.g. "node --check src/discount.js",
+# "npx tsc --noEmit", "python -m py_compile app.py"). mutate excludes mutants that fail it. Empty = no check.
+CHECK_CMD=""
 PROBE_LOG="mutation-probe.log"
 PROBE_DIR="${PROBE_DIR:-$(mktemp -d)}"
 
@@ -96,21 +99,46 @@ probe() {
   cp -p "$orig" "$1" && rm -f "$orig"
   printf '%s\t%s\t%s\n' "$result" "$1" "$2" | tee -a "$PROBE_LOG"
 }
+
+# Put one mutant in, check it with CHECK_CMD, and probe it, in one call.
+# Replaces the exact text $2 (it must occur exactly once in the file) with $3. $1 = file, $4 = description
+mutate() {
+  local content before after
+  content=$(cat "$1"; printf x); content=${content%x}
+  before=${content%%"$2"*}; after=${content#*"$2"}
+  case $content in *"$2"*) ;; *) echo "not unique (一意でない): the text is not in $1"; return 2 ;; esac
+  case $after in *"$2"*) echo "not unique (一意でない): the text occurs more than once in $1"; return 2 ;; esac
+  [ -n "$2" ] || { echo "not unique (一意でない): empty text"; return 2; }
+  begin "$1"
+  printf '%s%s%s' "$before" "$3" "$after" > "$1"
+  if [ -n "$CHECK_CMD" ] && ! bash -c "$CHECK_CMD" > "$PROBE_DIR/check.out" 2>&1; then
+    cp -p "$(_probe_orig "$1")" "$1" && rm -f "$(_probe_orig "$1")"
+    printf '%s\t%s\t%s\n' "excluded (除外)" "$1" "$4 — does not compile" | tee -a "$PROBE_LOG"
+    return 0
+  fi
+  probe "$1" "$4"
+}
 ```
 
 使い方の例:
 
 ```bash
+CHECK_CMD="node --check src/discount.js"
 snapshot
 baseline
+# One call per mutant: replace the text, check it compiles, run the tests, restore
+mutate src/discount.js 'r > 50' 'r >= 50' 'rate cap boundary: > to >='
+mutate src/discount.js 'Math.floor(' 'Math.round(' 'floor to round'
+# Or edit by hand: begin, edit exactly one place, probe
 begin src/discount.js
-# Edit exactly one place in src/discount.js here (e.g. change r > 50 to r >= 50)
-probe src/discount.js 'rate cap boundary: > to >='
+# (edit src/discount.js here)
+probe src/discount.js 'removed the negative-total clamp'
 # After trying all mutants
 verify_restored
 ```
 
-- `probe` は、テストが失敗したら `killed (検出)`、通ったら `survived (見逃し)` と記録する。
+- `probe` は、テストが失敗したら `killed (検出)`、通ったら `survived (見逃し)` と記録する。 `mutate` は、`CHECK_CMD` に失敗した変異を `excluded (除外)` と記録する。
+- `mutate` は、元の文字列が0回、または2回以上出てくるときは断る（`not unique (一意でない)`）。前後の文字列を足して、1か所に決まるようにする。複数行の文字列も使える（bash なら `$'1行目\n2行目'`）。
 - 書き換えは、エージェントのファイル編集の機能で行うのが確実。`sed` を使うなら、macOS は `sed -i '' 's/前/後/' ファイル`、GNU（Linux）は `sed -i 's/前/後/' ファイル` と書き方が違う。
 - 途中で止まったときは、`$PROBE_DIR` の `.orig` ファイルから元に戻す。最後に `verify_restored` で、`snapshot` の時点と同じかを確かめる。未コミットの変更があっても、比べられる。
 - `mutation-probe.log` は確認用のファイル。報告に結果を書いたら消してよい。

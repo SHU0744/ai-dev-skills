@@ -19,7 +19,7 @@ Running it everywhere takes a long time. Limit it to the high-stakes logic.
 
 1. **Pick the target and a limit.** Choose the file and function. Set a number of mutants (about 5–10) or a time limit. When you hit the limit, stop and leave the rest untried.
 2. **Save the current state and check the baseline passes.** Run `snapshot` and `baseline` below. If the baseline fails, every mutant looks "killed". Fix it before trying mutants.
-3. **Try mutants one at a time.** Change exactly one place each time. Back up the file with `begin`, edit it, then run `probe`. `probe` records the result and restores the backed-up file. Before `probe`, check the mutant still parses or compiles (e.g. `node --check file.js`, `python -m py_compile file.py`, `go vet ./...`); `probe` cannot tell a syntax error from a failing test and would record it as killed. If unsure, read `$PROBE_DIR/last.out` after a `killed (検出)` result. When done, check with `verify_restored`.
+3. **Try mutants one at a time.** Change exactly one place each time. The easiest way is `mutate <file> '<exact text>' '<replacement>' '<description>'`: it backs up the file, makes the replacement, runs `CHECK_CMD`, runs the tests, records the result, and restores the file. Set `CHECK_CMD` to a parse or compile check (e.g. `node --check file.js`, `npx tsc --noEmit`, `python -m py_compile file.py`); mutants that fail it are recorded as `excluded (除外)`, because a test run cannot tell a syntax error from a real failure. For edits `mutate` cannot express, back up with `begin`, edit, then run `probe` — check that the mutant compiles first, and if unsure read `$PROBE_DIR/last.out` after a `killed (検出)` result. When done, check with `verify_restored`.
 4. **Deal with survivors.** Either add a test that kills the mutant, or report it as unverified scope. Record which you did. Adding tests changes the working tree, so take a new snapshot (`snapshot`) after adding them and before probing the survivors again.
 5. **Report in the format at the end.**
 
@@ -46,6 +46,9 @@ Define the functions and call them in the same shell.
 ```bash
 # Test command. It must actually run the tests that cover the target logic.
 TEST_CMD="npm test"
+# Optional. A command that checks the code still parses or compiles (e.g. "node --check src/discount.js",
+# "npx tsc --noEmit", "python -m py_compile app.py"). mutate excludes mutants that fail it. Empty = no check.
+CHECK_CMD=""
 PROBE_LOG="mutation-probe.log"
 PROBE_DIR="${PROBE_DIR:-$(mktemp -d)}"
 
@@ -99,21 +102,46 @@ probe() {
   cp -p "$orig" "$1" && rm -f "$orig"
   printf '%s\t%s\t%s\n' "$result" "$1" "$2" | tee -a "$PROBE_LOG"
 }
+
+# Put one mutant in, check it with CHECK_CMD, and probe it, in one call.
+# Replaces the exact text $2 (it must occur exactly once in the file) with $3. $1 = file, $4 = description
+mutate() {
+  local content before after
+  content=$(cat "$1"; printf x); content=${content%x}
+  before=${content%%"$2"*}; after=${content#*"$2"}
+  case $content in *"$2"*) ;; *) echo "not unique (一意でない): the text is not in $1"; return 2 ;; esac
+  case $after in *"$2"*) echo "not unique (一意でない): the text occurs more than once in $1"; return 2 ;; esac
+  [ -n "$2" ] || { echo "not unique (一意でない): empty text"; return 2; }
+  begin "$1"
+  printf '%s%s%s' "$before" "$3" "$after" > "$1"
+  if [ -n "$CHECK_CMD" ] && ! bash -c "$CHECK_CMD" > "$PROBE_DIR/check.out" 2>&1; then
+    cp -p "$(_probe_orig "$1")" "$1" && rm -f "$(_probe_orig "$1")"
+    printf '%s\t%s\t%s\n' "excluded (除外)" "$1" "$4 — does not compile" | tee -a "$PROBE_LOG"
+    return 0
+  fi
+  probe "$1" "$4"
+}
 ```
 
 Example:
 
 ```bash
+CHECK_CMD="node --check src/discount.js"
 snapshot
 baseline
+# One call per mutant: replace the text, check it compiles, run the tests, restore
+mutate src/discount.js 'r > 50' 'r >= 50' 'rate cap boundary: > to >='
+mutate src/discount.js 'Math.floor(' 'Math.round(' 'floor to round'
+# Or edit by hand: begin, edit exactly one place, probe
 begin src/discount.js
-# Edit exactly one place in src/discount.js here (e.g. change r > 50 to r >= 50)
-probe src/discount.js 'rate cap boundary: > to >='
+# (edit src/discount.js here)
+probe src/discount.js 'removed the negative-total clamp'
 # After trying all mutants
 verify_restored
 ```
 
-- `probe` records `killed (検出)` if the tests fail and `survived (見逃し)` if they pass.
+- `probe` records `killed (検出)` if the tests fail and `survived (見逃し)` if they pass. `mutate` also records `excluded (除外)` when `CHECK_CMD` fails.
+- `mutate` refuses text that occurs zero times or more than once (`not unique (一意でない)`); include more surrounding text until it is unique. Multi-line text works (e.g. `$'line1\nline2'` in bash).
 - Editing is most reliable with your agent's file-editing feature. With `sed`, macOS needs `sed -i '' 's/before/after/' file` and GNU (Linux) needs `sed -i 's/before/after/' file`.
 - If you stop midway, restore from the `.orig` files in `$PROBE_DIR`. At the end, `verify_restored` checks the state matches the `snapshot`, even with uncommitted changes.
 - `mutation-probe.log` is a working file. Delete it once the results are in your report.
