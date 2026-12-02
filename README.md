@@ -1,10 +1,12 @@
 # AI 駆動開発のためのスキル集（オラクル固定・ズル防止）
 
-AI に実装を任せるときの品質を、次の3点で支えるスキル集です。
+AI に実装を任せるときの品質を、次の5点で支えるスキル集です。
 
 1. **正解の基準を、人間が先に固定する**（`write-spec`）
-2. **AI のズルを、差分から機械的に検出する**（`cheat-check`）
-3. **完了を、証拠つきで報告させる**（`evidence-report`）
+2. **テストが本当にバグを捕まえるか、わざとバグを埋めて確かめる**（`mutation-probe`）
+3. **AI のズルを、差分から機械的に検出する**（`cheat-check`）
+4. **別のモデルに、仕様を基準にレビューさせる**（`cross-review`）
+5. **完了を、証拠つきで報告させる**（`evidence-report`）
 
 `SKILL.md` という形式で書かれているので、この形式を読めるエージェントなら、特定のツールに依存せず使えます。
 Claude Code 固有の機能（サブエージェント、フック、`/loop` など）には依存していません。
@@ -16,21 +18,25 @@ Claude Code 固有の機能（サブエージェント、フック、`/loop` な
 | 順 | スキル | いつ使うか |
 | --- | --- | --- |
 | 1 | [`write-spec`](skills/write-spec/SKILL.md) | 実装の前に、正解の基準と守るべきルールを `SPEC.md` に固定したいとき |
-| 2 | [`cheat-check`](skills/cheat-check/SKILL.md) | AI が書いた変更に、テストや仕様を迂回するズルが混じっていないか調べたいとき |
-| 3 | [`evidence-report`](skills/evidence-report/SKILL.md) | 完了を、実行したコマンドと出力、未検証の範囲つきで報告させたいとき |
+| 2 | [`mutation-probe`](skills/mutation-probe/SKILL.md) | コアロジックのテストが、本当にバグを捕まえられるかを確かめたいとき |
+| 3 | [`cheat-check`](skills/cheat-check/SKILL.md) | AI が書いた変更に、テストや仕様を迂回するズルが混じっていないか調べたいとき |
+| 4 | [`cross-review`](skills/cross-review/SKILL.md) | 書いたのとは別のモデルに、仕様を基準にレビューさせたいとき |
+| 5 | [`evidence-report`](skills/evidence-report/SKILL.md) | 完了を、実行したコマンドと出力、未検証の範囲つきで報告させたいとき |
+
+`mutation-probe` と `cross-review` は手間がかかるので、被害の大きい機能（認証、決済、状態遷移など）に絞って使うことを勧めます。
 
 流れの例です。
 
 ```
-write-spec  →  （AI が実装）  →  cheat-check  →  evidence-report
- 基準を固定        実装と検証         ズルを検出        証拠つきで報告
+write-spec → （AI が実装）→ mutation-probe → cheat-check → cross-review → evidence-report
+ 基準を固定     実装とテスト    テストの感度を測る   ズルを検出    別モデルの検査    証拠つきで報告
 ```
 
 ## 入れ方
 
 ### コマンドで入れる（おすすめ）
 
-[`skills`](https://github.com/vercel-labs/skills) CLI で、3つまとめて入れられます。
+[`skills`](https://github.com/vercel-labs/skills) CLI で、5つまとめて入れられます。
 
 ```bash
 npx skills add SHU0744/ai-dev-skills
@@ -44,7 +50,7 @@ npx skills add SHU0744/ai-dev-skills
 
 ### 手動で入れる
 
-`skills/` の下にある各ディレクトリ（`write-spec`、`cheat-check`、`evidence-report`）を、使うエージェントがスキルを読み込む場所へコピーします。
+`skills/` の下にある各ディレクトリを、使うエージェントがスキルを読み込む場所へコピーします。
 
 | エージェント | 置き場所 |
 | --- | --- |
@@ -54,13 +60,13 @@ npx skills add SHU0744/ai-dev-skills
 例（Claude Code、全プロジェクト共通で使う場合）:
 
 ```bash
-cp -R skills/write-spec skills/cheat-check skills/evidence-report ~/.claude/skills/
+cp -R skills/* ~/.claude/skills/
 ```
 
 ### 使う前に
 
 - スキルは、エージェントの権限で動く指示です。入れる前に、`SKILL.md` の中身を読んで確かめてください。
-- どのエージェントでも、スキルを実際に読み込ませての動作確認はしていません。確認したのは、`cheat-check` のコマンドが、使い捨てのリポジトリで期待どおりに出力することと、上の `npx skills add` でインストールできることだけです。
+- 動作の確認は限られています。確認したのは、各スキルのコマンドが使い捨てのリポジトリで期待どおりに動くことと、上の `npx skills add` でインストールできることです。`write-spec`、`cheat-check`、`evidence-report` は、別のエージェント（Claude Sonnet）に小さな題材で2回ずつ試させています。`mutation-probe` と `cross-review` は、まだ試させていません。
 
 ## 設計の考え方
 
