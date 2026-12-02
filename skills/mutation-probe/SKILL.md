@@ -18,8 +18,8 @@ description: テストが本当にバグを捕まえられるかを、わざと�
 ## 手順
 
 1. **対象と上限を決める。** 対象のファイルと関数を決める。変異の数（目安は 5〜10 個）か、使ってよい時間の上限を決める。上限に達したら、残りは試さずに終える。
-2. **基準のテストが通ることを確かめる。** 下の `baseline` を実行する。基準のテストが失敗していると、どの変異も「検出」に見えてしまう。失敗するなら、変異を試す前に直す。
-3. **変異を1つずつ試す。** 1回に1か所だけ書き換える。`begin` でファイルを控えてから書き換え、`probe` でテストを実行する。`probe` は結果を記録し、ファイルを控えた状態に戻す。
+2. **今の状態を控え、基準のテストが通ることを確かめる。** 下の `snapshot` と `baseline` を実行する。基準のテストが失敗していると、どの変異も「検出」に見えてしまう。失敗するなら、変異を試す前に直す。
+3. **変異を1つずつ試す。** 1回に1か所だけ書き換える。`begin` でファイルを控えてから書き換え、`probe` でテストを実行する。`probe` は結果を記録し、ファイルを控えた状態に戻す。全部試したら、`verify_restored` で元に戻ったことを確かめる。
 4. **見逃された変異に対応する。** テストを足して検出できるようにするか、見逃しを「未検証の範囲」として報告する。どちらにしたかを記録する。
 5. **結果を、末尾の形式で報告する。**
 
@@ -49,6 +49,27 @@ TEST_CMD="npm test"
 PROBE_LOG="mutation-probe.log"
 PROBE_DIR="${PROBE_DIR:-$(mktemp -d)}"
 
+# 今の状態（未コミットの変更を含む）を控える。最後に verify_restored で比べる
+snapshot() {
+  git diff > "$PROBE_DIR/before.diff"
+  echo "今の状態を控えた"
+}
+
+# snapshot の時点と同じ状態に戻っているかを確かめる
+verify_restored() {
+  if git diff | cmp -s - "$PROBE_DIR/before.diff"; then
+    echo "元のまま（snapshot の時点と同じ）"
+  else
+    echo "元に戻っていない。git diff を snapshot の時点（$PROBE_DIR/before.diff）と比べる"
+    return 1
+  fi
+}
+
+# 控えのファイル名。パスから作るので、別のファイルと混ざらない
+_probe_orig() {
+  printf '%s/%s.orig' "$PROBE_DIR" "$(printf '%s' "$1" | cksum | tr ' ' '_')"
+}
+
 # 基準のテストが通ることを確かめる
 baseline() {
   if bash -c "$TEST_CMD" > "$PROBE_DIR/baseline.out" 2>&1; then
@@ -61,13 +82,13 @@ baseline() {
 
 # 書き換える前に、ファイルを控える。未コミットの変更も、そのまま控える
 begin() {
-  cp -p "$1" "$PROBE_DIR/$(printf '%s' "$1" | tr '/' '_').orig"
+  cp -p "$1" "$(_probe_orig "$1")"
 }
 
 # 書き換えた後に呼ぶ。テストを実行して結果を記録し、ファイルを控えた状態に戻す
 # $1 = 書き換えたファイル、$2 = 変異の説明
 probe() {
-  local orig="$PROBE_DIR/$(printf '%s' "$1" | tr '/' '_').orig"
+  local orig; orig=$(_probe_orig "$1")
   [ -f "$orig" ] || { echo "控えがない。先に begin $1 を実行する"; return 2; }
   if cmp -s "$orig" "$1"; then
     echo "ファイルを書き換えていない。変異を入れてから probe を呼ぶ"
@@ -83,14 +104,18 @@ probe() {
 使い方の例:
 
 ```bash
+snapshot
 baseline
 begin src/discount.js
 # ここで src/discount.js を1か所だけ書き換える（例: r > 50 を r >= 50 に）
 probe src/discount.js '割引率の上限の境界 > を >= に'
+# 全部試したら
+verify_restored
 ```
 
 - `probe` は、テストが失敗したら `検出`、通ったら `見逃し` と記録する。
-- 途中で止まったときは、`$PROBE_DIR` の `.orig` ファイルから元に戻す。終わったら、`git diff` で対象のファイルが元のままかを確かめる。
+- 書き換えは、エージェントのファイル編集の機能で行うのが確実。`sed` を使うなら、macOS は `sed -i '' 's/前/後/' ファイル`、GNU（Linux）は `sed -i 's/前/後/' ファイル` と書き方が違う。
+- 途中で止まったときは、`$PROBE_DIR` の `.orig` ファイルから元に戻す。最後に `verify_restored` で、`snapshot` の時点と同じかを確かめる。未コミットの変更があっても、比べられる。
 - `mutation-probe.log` は確認用のファイル。報告に結果を書いたら消してよい。
 
 ## 報告の形式
@@ -100,7 +125,7 @@ probe src/discount.js '割引率の上限の境界 > を >= に'
 
 - 対象: <ファイルと関数>
 - テストのコマンド: <TEST_CMD>
-- 試した変異: <N> 個（検出 <A>、見逃し <B>、除外 <C>）
+- 試した変異: <N> 個（検出 <A>、見逃し <B>、除外 <C>）。件数は、テストを足す前の最初の判定で数える。テストを足して検出に変わったものは、表の「対応」に書く
 - 上限: <決めた個数か時間>。上限で打ち切ったなら、その旨
 
 | 結果 | 変異 | 対応 |
